@@ -32,7 +32,7 @@ async function signHmac(data, secret) {
   const encoder = new TextEncoder();
   const keyData = encoder.encode(secret);
   const messageData = encoder.encode(data);
-  
+
   const key = await crypto.subtle.importKey(
     'raw',
     keyData,
@@ -40,7 +40,7 @@ async function signHmac(data, secret) {
     false,
     ['sign']
   );
-  
+
   const signature = await crypto.subtle.sign('HMAC', key, messageData);
   return Array.from(new Uint8Array(signature))
     .map(b => b.toString(16).padStart(2, '0'))
@@ -54,14 +54,12 @@ async function signHmac(data, secret) {
  */
 function determineStatus(machineId) {
   // Kill list - add machine IDs here to block them
-  const KILL_LIST = [
-    "abbdab9e49e834a63107e0aa9d7522a68fcc8397baf805dc85c3811a5f253faf"
-  ];
-  
+  const KILL_LIST = [];
+
   if (KILL_LIST.includes(machineId)) {
     return "kill";
   }
-  
+
   // Default: allow (ok)
   return "ok";
 }
@@ -74,7 +72,7 @@ function determineStatus(machineId) {
 async function handleCheck(request, env) {
   const url = new URL(request.url);
   const machineId = url.searchParams.get('id');
-  
+
   if (!machineId) {
     return new Response(JSON.stringify({
       error: "Missing required parameter: id"
@@ -83,7 +81,7 @@ async function handleCheck(request, env) {
       headers: { 'Content-Type': 'application/json', ...corsHeaders() }
     });
   }
-  
+
   const secret = env.HMAC_SECRET;
   if (!secret) {
     return new Response(JSON.stringify({
@@ -110,7 +108,7 @@ async function handleCheck(request, env) {
   if (env.DEBUG && env.DEBUG !== "") {
     console.log(`[DEBUG] Machine: ${machineId}, Status: ${status}, Timestamp: ${ts}, Signature: ${sig}`);
   }
-  
+
   return new Response(JSON.stringify(response), {
     status: 200,
     headers: { 'Content-Type': 'application/json', ...corsHeaders() }
@@ -147,7 +145,7 @@ async function handleOptions() {
 async function handleRoot() {
   return new Response(HELP_TEXT, {
     status: 200,
-    headers: { 
+    headers: {
       'Content-Type': 'text/plain',
       ...corsHeaders()
     }
@@ -164,12 +162,12 @@ async function handleRoot() {
 async function fetch(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, '');
-  
+
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
     return handleOptions();
   }
-  
+
   // Only allow GET method
   if (request.method !== 'GET') {
     return new Response(JSON.stringify({
@@ -179,17 +177,17 @@ async function fetch(request, env, ctx) {
       headers: { 'Content-Type': 'application/json', ...corsHeaders() }
     });
   }
-  
+
   // Route: /check
   if (path === '/check' || url.pathname === '/check') {
     return handleCheck(request, env);
   }
-  
+
   // Route: / - help
   if (path === '' || path === '/') {
     return handleRoot();
   }
-  
+
   // 404 for unknown routes
   return new Response(JSON.stringify({
     error: "Not found. Use /check?id=<machine_id>"
