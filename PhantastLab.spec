@@ -6,13 +6,13 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[('phantast_confluency_corrected.py', '.')],
-    hiddenimports=[],
+    hiddenimports=['src.services.hw_fingerprint', 'src.services.killswitch', 'src.services.killswitch_persistence', 'src.services.killswitch_hmac', 'src.services.killswitch_obfuscation'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['matplotlib', 'tkinter', 'torch', 'tensorflow', 'pandas'],
+    excludes=['matplotlib', 'tkinter', 'torch', 'tensorflow', 'pandas', 'PySide6', 'PySide6-Essentials', 'shiboken6'],
     noarchive=False,
-    optimize=0,
+    optimize=2,
 )
 pyz = PYZ(a.pure)
 
@@ -25,7 +25,7 @@ exe = EXE(
     name='PhantastLab',
     debug=False,
     bootloader_ignore_signals=False,
-    strip=False,
+    strip=True,
     upx=True,
     upx_exclude=[],
     runtime_tmpdir=None,
