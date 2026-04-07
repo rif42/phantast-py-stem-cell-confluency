@@ -1,0 +1,15 @@
+Verified: No PyQt6 imports found in src/core/license_check.py
+
+Confirmed imports:
+- json
+- os
+- sys
+- time
+- dataclasses.dataclass
+- datetime.datetime
+- datetime.timezone
+- typing.Optional
+- machineid
+- requests
+
+AGENTS.md compliance: ✅ CLI-runnable (no PyQt6 dependency)

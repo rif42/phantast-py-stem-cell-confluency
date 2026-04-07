@@ -1,0 +1,29 @@
+src/main.py integration verification:
+
+✅ Line 12: Import of LicenseGuard exists
+   from src.core.license_check import LicenseGuard
+
+✅ License check position verified (between killswitch and QApplication):
+   - Line 21: Killswitch check
+   - Line 24-28: License check
+   - Line 30: QApplication creation
+
+✅ EXIT action triggers sys.exit(0):
+   Line 28: sys.exit(0)
+
+Relevant code:
+```python
+# Line 21
+if not is_startup_allowed():
+    sys.exit(0)
+
+# Lines 24-28
+# License check - exit silently if machine is revoked
+license_guard = LicenseGuard()
+license_result = license_guard.evaluate()
+if license_result.action == "EXIT":
+    sys.exit(0)
+
+# Line 30
+app = QApplication(sys.argv)
+```

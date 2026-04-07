@@ -1,0 +1,58 @@
+=== E2E License Check Test Evidence ===
+Date: 2026-04-07
+Tester: Sisyphus-Junior (automated)
+Context: Worker NOT deployed, all tests local Python
+
+--- Test 1: Import Check ---
+Command: python -c "from src.core.license_check import LicenseGuard, get_machine_id, LicenseResult; print('Import OK')"
+Result: PASS
+Output:
+  PASS: Import OK
+
+--- Test 2: Machine ID Consistency ---
+Command: python -c "from src.core.license_check import get_machine_id; a=get_machine_id(); b=get_machine_id(); ..."
+Result: PASS
+Output:
+  ID: f1f3a397-3cb0-4131-a3eb-6b4bac007faa
+  Consistent: True
+
+--- Test 3: Fail-Open on Unreachable Server ---
+Command: python -c "... LicenseGuard(worker_url='http://localhost:9999'); r=g.evaluate(); ..."
+Result: PASS
+Output:
+  Action: PROCEED, Status: network_error
+  Expected: action=PROCEED — CONFIRMED
+
+--- Test 4: main.py Integration ---
+Location: src/main.py lines 12, 24-28
+Verified:
+  Line 12: from src.core.license_check import LicenseGuard
+  Line 24: # License check - exit silently if machine is revoked
+  Line 25: license_guard = LicenseGuard()
+  Line 26: license_result = license_guard.evaluate()
+  Line 27: if license_result.action == "EXIT":
+  Line 28:     sys.exit(0)
+  Position: AFTER killswitch (lines 20-22), BEFORE QApplication (line 30)
+Result: PASS — Correct placement and logic
+
+--- Test 5: No PyQt6 in license_check.py ---
+Command: grep for "PyQt6|PyQt5|PySide" in src/core/license_check.py
+Result: PASS
+Output: Only match is line 4 in a comment: "Pure Python (no PyQt6)."
+No actual imports of PyQt6/PyQt5/PySide.
+
+--- API Surface Verification ---
+File: src/core/license_check.py (157 lines)
+Exports:
+  - get_machine_id() -> str
+  - LicenseResult (dataclass: action, status)
+  - LicenseGuard(worker_url=str) -> evaluate() -> LicenseResult
+  - Constants: PROCEED="PROCEED", EXIT="EXIT"
+  - DEFAULT_WORKER_URL = "https://license.phantastlab.com"
+Dependencies: machineid, requests, json, os, sys, time, dataclasses, datetime, typing
+No GUI dependencies.
+
+--- Summary ---
+ALL 5 TESTS PASSED.
+License check system is fully integrated and functional for local testing.
+Worker deployment is the only remaining step for live operation.

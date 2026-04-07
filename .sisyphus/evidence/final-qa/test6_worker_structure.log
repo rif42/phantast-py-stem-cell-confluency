@@ -1,0 +1,27 @@
+worker/src/index.ts structure verification:
+
+ENDPOINTS (6/6 present):
+✅ POST /check (lines 628-629)
+✅ GET /admin (lines 633-634)
+✅ GET /admin/machines (lines 638-639)
+✅ POST /admin/revoke (lines 643-644)
+✅ POST /admin/unrevoke (lines 648-649)
+✅ POST /admin/nickname (lines 653-654)
+
+SECURITY FEATURES:
+✅ Rate limiting present (isRateLimited function, lines 51-85)
+   - 100/hr per machine_id for /check
+   - 20/hr per IP for admin endpoints
+
+✅ Anti-replay timestamp check (lines 436-439):
+   ```typescript
+   const diff = Math.abs(now - body.timestamp);
+   if (diff > 60_000) {
+     return jsonResponse({ status: "revoked" }, 403);
+   }
+   ```
+
+✅ Admin page HTML is self-contained (renderAdminPage function, lines 103-418)
+   - Full HTML document with embedded CSS and JavaScript
+   - No external dependencies
+   - Token safely escaped for HTML embedding

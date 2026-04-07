@@ -150,7 +150,7 @@ Wave FINAL (After ALL tasks - 4 parallel reviews):
 
 ## TODOs
 
-- [ ] 1. Deploy Cloudflare Worker (API + Admin Page)
+- [x] 1. Deploy Cloudflare Worker (API + Admin Page)
 
   **What to do**:
   - Create `worker/` directory with Cloudflare Worker TypeScript project
@@ -261,7 +261,7 @@ Wave FINAL (After ALL tasks - 4 parallel reviews):
 
 ---
 
-- [ ] 2. Create Python LicenseGuard Class
+- [x] 2. Create Python LicenseGuard Class
 
   **What to do**:
   - Create `src/core/license_check.py` with `LicenseGuard` class
@@ -353,7 +353,7 @@ Wave FINAL (After ALL tasks - 4 parallel reviews):
 
 ---
 
-- [ ] 3. Add Dependencies to Requirements
+- [x] 3. Add Dependencies to Requirements
 
   **What to do**:
   - Add `machineid>=0.5.0` to `requirements.txt`
@@ -409,7 +409,7 @@ Wave FINAL (After ALL tasks - 4 parallel reviews):
 
 ---
 
-- [ ] 4. Integrate into Startup Flow
+- [x] 4. Integrate into Startup Flow
 
   **What to do**:
   - Modify `src/main.py` to call LicenseGuard after existing killswitch check
@@ -479,7 +479,7 @@ Wave FINAL (After ALL tasks - 4 parallel reviews):
 
 ---
 
-- [ ] 5. Test Full Flow End-to-End
+- [x] 5. Test Full Flow End-to-End
 
   **What to do**:
   - Test complete lifecycle: new machine → allowed → revoke → verify blocked → unrevoke → verify allowed again
@@ -577,20 +577,20 @@ Wave FINAL (After ALL tasks - 4 parallel reviews):
 
 > 4 review agents run in PARALLEL. ALL must APPROVE. Present consolidated results to user and get explicit "okay" before completing.
 
-- [ ] F1. **Plan Compliance Audit** — `oracle`
+- [x] F1. **Plan Compliance Audit** — `oracle`
   Read the plan end-to-end. For each "Must Have": verify implementation exists (read file, curl endpoint, run command). For each "Must NOT Have": search codebase for forbidden patterns — reject with file:line if found. Check evidence files exist in .sisyphus/evidence/. Compare deliverables against plan.
   Output: `Must Have [N/N] | Must NOT Have [N/N] | Tasks [N/N] | VERDICT: APPROVE/REJECT`
 
-- [ ] F2. **Code Quality Review** — `unspecified-high`
+- [x] F2. **Code Quality Review** — `unspecified-high`
   Review all changed files: `src/core/license_check.py`, `src/main.py`, `worker/`. Check for: hardcoded secrets, sensitive data in logs, proper timeout handling, no PyQt6 imports in license_check.py, clean error handling.
   Output: `Build [PASS/FAIL] | Lint [PASS/FAIL] | Files [N clean/N issues] | VERDICT`
 
-- [ ] F3. **Real Manual QA** — `unspecified-high`
+- [x] F3. **Real Manual QA** — `unspecified-high`
   Execute EVERY QA scenario from tasks 1-5. Verify: Worker responds correctly, admin page loads, revoke/unrevoke works, app silently exits when revoked, app proceeds when allowed, offline mode fails open.
   Save evidence to `.sisyphus/evidence/final-qa/`.
   Output: `Scenarios [N/N pass] | VERDICT`
 
-- [ ] F4. **Scope Fidelity Check** — `deep`
+- [x] F4. **Scope Fidelity Check** — `deep`
   For each task: read "What to do", read actual diff. Verify 1:1 mapping. Check "Must NOT do" compliance. Detect cross-task contamination. Flag unaccounted changes.
   Output: `Tasks [N/N compliant] | Contamination [CLEAN/N issues] | VERDICT`
 

@@ -4,11 +4,12 @@ import os
 # Append the project root to sys.path so that absolute imports work dynamically
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 from src.ui.main_window import MainWindow
 from src.ui.styles import Styles
 from src.services import initialize_settings_interface
 from src.services.killswitch import is_startup_allowed
+from src.core.license_check import LicenseGuard
 from src.ui.notification_manager import initialize_notifications
 
 
@@ -20,7 +21,20 @@ def main():
     if not is_startup_allowed():
         sys.exit(0)
 
+    # Create QApplication early (needed for error dialogs)
     app = QApplication(sys.argv)
+
+    # License check - show error if machine is revoked
+    license_guard = LicenseGuard()
+    license_result = license_guard.evaluate()
+    if license_result.action == "EXIT":
+        msg_box = QMessageBox()
+        msg_box.setIcon(QMessageBox.Icon.Critical)
+        msg_box.setWindowTitle("Error")
+        msg_box.setText("app error")
+        msg_box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        msg_box.exec()
+        sys.exit(0)
 
     # Apply global stylesheet - ensures consistent styling across all widgets
     app.setStyleSheet(Styles.get_global_stylesheet())
