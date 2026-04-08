@@ -1,15 +1,15 @@
-"""Tests for killswitch obfuscation module."""
+"""Tests for encoding utils module."""
 
 import sys
 import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from src.services.killswitch_obfuscation import (
+from src.services.encoding_utils import (
     obfuscate_string,
     deobfuscate_string,
     generate_key,
-    encode_for_source,
+    encode_for_config,
     xor_encode,
     xor_decode,
 )
@@ -98,17 +98,17 @@ class TestGenerateKey:
         assert isinstance(key, bytes)
 
 
-class TestEncodeForSource:
+class TestEncodeForConfig:
     def test_roundtrip(self):
         plaintext = "https://example.workers.dev"
-        encoded = encode_for_source(plaintext)
+        encoded = encode_for_config(plaintext)
         key = generate_key()
         decoded = deobfuscate_string(encoded, key)
         assert decoded == plaintext
 
     def test_uses_default_key(self):
         plaintext = "test"
-        encoded = encode_for_source(plaintext)
+        encoded = encode_for_config(plaintext)
         # Decode with the same generate_key() used internally
         key = generate_key()
         decoded = deobfuscate_string(encoded, key)

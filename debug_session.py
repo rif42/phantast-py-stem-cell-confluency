@@ -1,8 +1,8 @@
 """
-Debug utility for killswitch system.
+Debug utility for session validation.
 
 Tests each component individually to help diagnose issues.
-Run with: python debug_killswitch.py
+Run with: python debug_session.py
 """
 
 import sys
@@ -34,7 +34,7 @@ def test_obfuscation():
     print("2. Obfuscation Module")
     print("=" * 50)
     try:
-        from src.services.killswitch_obfuscation import (
+        from src.services.encoding_utils import (
             encode_for_source,
             deobfuscate_string,
             generate_key,
@@ -59,7 +59,7 @@ def test_hmac():
     print("3. HMAC Verification")
     print("=" * 50)
     try:
-        from src.services.killswitch_hmac import sign_response, verify_response
+        from src.services.auth_signature import sign_response, verify_response
 
         secret = "test-secret"
         ts = 1700000000
@@ -82,7 +82,7 @@ def test_server_check():
     print("4. Server Check (Live)")
     print("=" * 50)
     try:
-        from src.services.killswitch import _check_server, _get_server_url
+        from src.services.startup_validator import _check_server, _get_server_url
         from src.services.hw_fingerprint import get_or_create_machine_id
 
         url = _get_server_url()
@@ -100,13 +100,13 @@ def test_server_check():
     print()
 
 
-def test_killswitch_evaluator():
+def test_session_validator():
     """Test the main is_startup_allowed function."""
     print("=" * 50)
-    print("5. Killswitch Evaluator")
+    print("5. Session Validator")
     print("=" * 50)
     try:
-        from src.services.killswitch import is_startup_allowed
+        from src.services.startup_validator import is_startup_allowed
 
         result = is_startup_allowed()
         print(f"  Startup allowed: {result}")
@@ -120,4 +120,4 @@ if __name__ == "__main__":
     test_obfuscation()
     test_hmac()
     test_server_check()
-    test_killswitch_evaluator()
+    test_session_validator()

@@ -1,6 +1,6 @@
-"""Tests for main.py startup killswitch integration.
+"""Tests for main.py startup session validation integration.
 
-Tests that main() calls is_startup_allowed() and exits if it returns False.
+Tests that main() calls is_session_active() and exits if it returns False.
 Uses direct attribute patching on the already-imported module to avoid
 triggering real PyQt6/network calls.
 """
@@ -35,13 +35,13 @@ class _SystemExit(Exception):
         self.code = code
 
 
-def test_killswitch_blocks_startup():
-    """When killswitch returns False, main() should call sys.exit(0)."""
+def test_session_blocks_startup():
+    """When session validation returns False, main() should call sys.exit(0)."""
     import src.main as main_mod
 
-    original_allowed = main_mod.is_startup_allowed
+    original_allowed = main_mod.is_session_active
     original_settings = main_mod.initialize_settings_interface
-    main_mod.is_startup_allowed = lambda: False
+    main_mod.is_session_active = lambda: False
     main_mod.initialize_settings_interface = lambda: None
 
     original_exit = sys.exit
@@ -57,16 +57,16 @@ def test_killswitch_blocks_startup():
         assert e.code == 0, f"Expected sys.exit(0), got sys.exit({e.code})"
     finally:
         sys.exit = original_exit
-        main_mod.is_startup_allowed = original_allowed
+        main_mod.is_session_active = original_allowed
         main_mod.initialize_settings_interface = original_settings
 
 
-def test_killswitch_allows_startup():
-    """When killswitch returns True, main() should create QApplication and MainWindow."""
+def test_session_allows_startup():
+    """When session validation returns True, main() should create QApplication and MainWindow."""
     import src.main as main_mod
 
-    original_allowed = main_mod.is_startup_allowed
-    main_mod.is_startup_allowed = lambda: True
+    original_allowed = main_mod.is_session_active
+    main_mod.is_session_active = lambda: True
 
     mock_app = MagicMock()
     mock_app.exec.return_value = 0
@@ -90,4 +90,4 @@ def test_killswitch_allows_startup():
         mock_window_cls.assert_called_once()
     finally:
         sys.exit = original_exit
-        main_mod.is_startup_allowed = original_allowed
+        main_mod.is_session_active = original_allowed

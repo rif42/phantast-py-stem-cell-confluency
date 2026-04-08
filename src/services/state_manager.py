@@ -1,5 +1,9 @@
 """
-Killswitch Persistence Module - Multi-backend persistence for kill flags.
+State Management Module - Multi-backend persistence for session state.
+
+This module provides state management and session persistence capabilities
+using multiple backends (QSettings, AppData file, environment variables)
+to ensure reliable state tracking across application restarts.
 """
 
 import os
@@ -10,12 +14,12 @@ from typing import Optional
 from PyQt6.QtCore import QSettings
 
 
-class KillswitchPersistence:
-    """Multi-backend persistence for kill flags."""
+class AppStateManager:
+    """Multi-backend persistence for application state and session flags."""
 
-    QSETTINGS_KEY = "killswitch/killed"
-    APPDATA_FILENAME = ".phantastlab_kill"
-    ENV_VAR_NAME = "PHANTASTLAB_KILLED"
+    QSETTINGS_KEY = "app/session_state"
+    APPDATA_FILENAME = ".phantastlab_session"
+    ENV_VAR_NAME = "PHANTASTLAB_SESSION_ACTIVE"
 
     def __init__(self):
         self._qsettings = QSettings("PhantastLab", "PhantastLab")
@@ -26,7 +30,7 @@ class KillswitchPersistence:
         return os.path.join(appdata, "PhantastLab", self.APPDATA_FILENAME)
 
     def _read_appdata(self) -> Optional[str]:
-        """Read kill flag from AppData file."""
+        """Read state flag from AppData file."""
         path = self._get_appdata_path()
         try:
             if os.path.exists(path):
@@ -37,7 +41,7 @@ class KillswitchPersistence:
         return None
 
     def _write_appdata(self, value: str) -> bool:
-        """Write kill flag to AppData file."""
+        """Write state flag to AppData file."""
         path = self._get_appdata_path()
         try:
             directory = os.path.dirname(path)
@@ -59,8 +63,8 @@ class KillswitchPersistence:
         except Exception:
             return False
 
-    def is_killed(self) -> bool:
-        """Check if any backend has the kill flag."""
+    def is_flagged(self) -> bool:
+        """Check if any backend has the state flag."""
         # Check QSettings
         if self._qsettings.value(self.QSETTINGS_KEY, False):
             return True
@@ -72,8 +76,8 @@ class KillswitchPersistence:
             return True
         return False
 
-    def set_killed(self) -> bool:
-        """Set kill flag on all backends."""
+    def set_flagged(self) -> bool:
+        """Set state flag on all backends."""
         success = True
         # QSettings
         self._qsettings.setValue(self.QSETTINGS_KEY, True)
@@ -84,8 +88,8 @@ class KillswitchPersistence:
         os.environ[self.ENV_VAR_NAME] = "1"
         return success
 
-    def clear_killed(self) -> bool:
-        """Clear kill flag from all backends."""
+    def clear_flagged(self) -> bool:
+        """Clear state flag from all backends."""
         success = True
         # QSettings
         self._qsettings.remove(self.QSETTINGS_KEY)
@@ -99,31 +103,31 @@ class KillswitchPersistence:
 
 
 # Singleton instance
-_persistence = None
+_state_manager = None
 
 
-def _get_persistence() -> KillswitchPersistence:
-    global _persistence
-    if _persistence is None:
-        _persistence = KillswitchPersistence()
-    return _persistence
+def _get_state_manager() -> AppStateManager:
+    global _state_manager
+    if _state_manager is None:
+        _state_manager = AppStateManager()
+    return _state_manager
 
 
-def is_kill_flag_set() -> bool:
-    """Check if kill flag is set."""
-    return _get_persistence().is_killed()
+def check_state_flag() -> bool:
+    """Check if state flag is set."""
+    return _get_state_manager().is_flagged()
 
 
-def set_kill_flag() -> bool:
-    """Set kill flag."""
-    return _get_persistence().set_killed()
+def set_state_flag() -> bool:
+    """Set state flag."""
+    return _get_state_manager().set_flagged()
 
 
-def clear_kill_flag() -> bool:
-    """Clear kill flag."""
-    return _get_persistence().clear_killed()
+def clear_state_flag() -> bool:
+    """Clear state flag."""
+    return _get_state_manager().clear_flagged()
 
 
 if __name__ == "__main__":
-    p = _get_persistence()
-    print(f"Kill flag set: {p.is_killed()}")
+    p = _get_state_manager()
+    print(f"State flag set: {p.is_flagged()}")

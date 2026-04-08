@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 from src.ui.main_window import MainWindow
 from src.ui.styles import Styles
 from src.services import initialize_settings_interface
-from src.services.killswitch import is_startup_allowed
+from src.services.startup_validator import is_session_active
 from src.core.license_check import LicenseGuard
 from src.ui.notification_manager import initialize_notifications
 
@@ -17,8 +17,8 @@ def main():
     # Initialize settings interface (must be done before any UI components)
     initialize_settings_interface()
 
-    # Killswitch check - exit silently if app is killed
-    if not is_startup_allowed():
+    # Session validation check - exit silently if session is invalid
+    if not is_session_active():
         sys.exit(0)
 
     # Create QApplication early (needed for error dialogs)

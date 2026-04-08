@@ -1,16 +1,16 @@
 """
-Encode Strings Utility for Killswitch Configuration
+Encode Strings Utility for Configuration
 
 Run this script to generate obfuscated versions of your server URL
-and HMAC secret. Then copy the output values into killswitch.py.
+and HMAC secret. Then copy the output values into startup_validator.py.
 
 Usage:
-    python encode_strings.py
+    python encode_config.py
 
     Or with arguments:
-    python encode_strings.py --url "https://your-worker.workers.dev" --secret "your-hmac-secret"
+    python encode_config.py --url "https://your-worker.workers.dev" --secret "your-hmac-secret"
 
-The script will output the obfuscated values ready to paste into killswitch.py.
+The script will output the obfuscated values ready to paste into startup_validator.py.
 """
 
 import argparse
@@ -20,7 +20,7 @@ import os
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from src.services.killswitch_obfuscation import (
+from src.services.encoding_utils import (
     encode_for_source,
     deobfuscate_string,
     generate_key,
@@ -28,9 +28,7 @@ from src.services.killswitch_obfuscation import (
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Encode strings for killswitch configuration"
-    )
+    parser = argparse.ArgumentParser(description="Encode strings for configuration")
     parser.add_argument(
         "--url",
         help="Server URL to obfuscate (e.g. https://phantast-check.phantast-check.workers.dev)",
@@ -59,7 +57,7 @@ def main():
     )
 
     print("\n" + "=" * 60)
-    print("COPY THESE VALUES INTO src/services/killswitch.py:")
+    print("COPY THESE VALUES INTO src/services/startup_validator.py:")
     print("=" * 60)
     print()
     print(f'_OBFUSCATED_URL = "{obfuscated_url}"')

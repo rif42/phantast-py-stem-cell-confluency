@@ -1,4 +1,4 @@
-"""Integration tests for killswitch - full flow with mocked network."""
+"""Integration tests for session validation - full flow with mocked network."""
 
 import sys
 import os
@@ -16,8 +16,8 @@ mock_pyqt6.QtCore.QSettings = MagicMock(return_value=mock_qsettings)
 sys.modules["PyQt6"] = MagicMock()
 sys.modules["PyQt6.QtCore"] = mock_pyqt6.QtCore
 
-from src.services.killswitch import is_startup_allowed
-from src.services.killswitch_hmac import sign_response
+from src.services.startup_validator import is_session_active
+from src.services.auth_signature import sign_payload
 
 
 def _mock_urlopen_response(data_dict):
@@ -31,81 +31,81 @@ def _mock_urlopen_response(data_dict):
 
 
 class TestIntegration:
-    """Test full flow: server response → HMAC verify → persistence."""
+    """Test full flow: server response -> signature verify -> persistence."""
 
-    @patch("src.services.killswitch.is_kill_flag_set", return_value=False)
-    @patch("src.services.killswitch.urllib.request.urlopen")
+    @patch("src.services.startup_validator.is_session_blocked", return_value=False)
+    @patch("src.services.startup_validator.urllib.request.urlopen")
     def test_full_ok_flow(self, mock_urlopen, mock_flag):
-        """Server returns ok, no local flag → allow"""
+        """Server returns ok, no local flag -> allow"""
         secret = "placeholder-change-me"
         ts = int(time.time())
-        sig = sign_response("ok", ts, secret)
+        sig = sign_payload("ok", ts, secret)
         resp = _mock_urlopen_response({"status": "ok", "ts": ts, "sig": sig})
         mock_urlopen.return_value = resp
-        assert is_startup_allowed() is True
+        assert is_session_active() is True
 
-    @patch("src.services.killswitch.is_kill_flag_set", return_value=False)
-    @patch("src.services.killswitch.urllib.request.urlopen")
-    @patch("src.services.killswitch.set_kill_flag")
+    @patch("src.services.startup_validator.is_session_blocked", return_value=False)
+    @patch("src.services.startup_validator.urllib.request.urlopen")
+    @patch("src.services.startup_validator.set_session_block")
     def test_full_kill_flow_sets_flag(self, mock_set, mock_urlopen, mock_flag):
-        """Server returns kill, no local flag → block + set flag"""
+        """Server returns kill, no local flag -> block + set flag"""
         secret = "placeholder-change-me"
         ts = int(time.time())
-        sig = sign_response("kill", ts, secret)
+        sig = sign_payload("kill", ts, secret)
         resp = _mock_urlopen_response({"status": "kill", "ts": ts, "sig": sig})
         mock_urlopen.return_value = resp
-        assert is_startup_allowed() is False
+        assert is_session_active() is False
         mock_set.assert_called_once()
 
-    @patch("src.services.killswitch.is_kill_flag_set", return_value=True)
-    @patch("src.services.killswitch.urllib.request.urlopen")
-    @patch("src.services.killswitch.clear_kill_flag")
+    @patch("src.services.startup_validator.is_session_blocked", return_value=True)
+    @patch("src.services.startup_validator.urllib.request.urlopen")
+    @patch("src.services.startup_validator.clear_session_block")
     def test_full_unkill_clears_flag(self, mock_clear, mock_urlopen, mock_flag):
-        """Server returns unkill, local flag set → allow + clear flag"""
+        """Server returns unkill, local flag set -> allow + clear flag"""
         secret = "placeholder-change-me"
         ts = int(time.time())
-        sig = sign_response("unkill", ts, secret)
+        sig = sign_payload("unkill", ts, secret)
         resp = _mock_urlopen_response({"status": "unkill", "ts": ts, "sig": sig})
         mock_urlopen.return_value = resp
-        assert is_startup_allowed() is True
+        assert is_session_active() is True
         mock_clear.assert_called_once()
 
-    @patch("src.services.killswitch.is_kill_flag_set", return_value=False)
-    @patch("src.services.killswitch.urllib.request.urlopen")
+    @patch("src.services.startup_validator.is_session_blocked", return_value=False)
+    @patch("src.services.startup_validator.urllib.request.urlopen")
     def test_network_error_allows(self, mock_urlopen, mock_flag):
-        """Network error → fail-open (allow) when no flag"""
+        """Network error -> fail-open (allow) when no flag"""
         mock_urlopen.side_effect = Exception("Network error")
-        assert is_startup_allowed() is True
+        assert is_session_active() is True
 
-    @patch("src.services.killswitch.is_kill_flag_set", return_value=True)
-    @patch("src.services.killswitch.urllib.request.urlopen")
+    @patch("src.services.startup_validator.is_session_blocked", return_value=True)
+    @patch("src.services.startup_validator.urllib.request.urlopen")
     def test_network_error_blocks_with_flag(self, mock_urlopen, mock_flag):
-        """Network error → fail-closed (block) when flag set"""
+        """Network error -> fail-closed (block) when flag set"""
         mock_urlopen.side_effect = Exception("Network error")
-        assert is_startup_allowed() is False
+        assert is_session_active() is False
 
-    @patch("src.services.killswitch.is_kill_flag_set", return_value=False)
-    @patch("src.services.killswitch.urllib.request.urlopen")
+    @patch("src.services.startup_validator.is_session_blocked", return_value=False)
+    @patch("src.services.startup_validator.urllib.request.urlopen")
     def test_hmac_signed_roundtrip(self, mock_urlopen, mock_flag):
         """Verify HMAC signature round-trips correctly between sign and verify."""
         secret = "placeholder-change-me"
         ts = int(time.time())
 
         # Sign on "server side"
-        sig = sign_response("ok", ts, secret)
+        sig = sign_payload("ok", ts, secret)
         resp = _mock_urlopen_response({"status": "ok", "ts": ts, "sig": sig})
         mock_urlopen.return_value = resp
 
         # Client verifies and allows
-        assert is_startup_allowed() is True
+        assert is_session_active() is True
 
-    @patch("src.services.killswitch.is_kill_flag_set", return_value=False)
-    @patch("src.services.killswitch.urllib.request.urlopen")
+    @patch("src.services.startup_validator.is_session_blocked", return_value=False)
+    @patch("src.services.startup_validator.urllib.request.urlopen")
     def test_wrong_hmac_secret_rejects(self, mock_urlopen, mock_flag):
-        """Signed with wrong secret → HMAC fails → fail-open (allow)."""
+        """Signed with wrong secret -> HMAC fails -> fail-open (allow)."""
         ts = int(time.time())
-        sig = sign_response("kill", ts, "wrong-secret")
+        sig = sign_payload("kill", ts, "wrong-secret")
         resp = _mock_urlopen_response({"status": "kill", "ts": ts, "sig": sig})
         mock_urlopen.return_value = resp
-        # HMAC mismatch → treated as invalid → allow (fail-open)
-        assert is_startup_allowed() is True
+        # HMAC mismatch -> treated as invalid -> allow (fail-open)
+        assert is_session_active() is True
