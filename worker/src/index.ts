@@ -641,6 +641,32 @@ async function handleNickname(req: Request, env: Env): Promise<Response> {
   return jsonResponse({ ok: true });
 }
 
+/** POST /admin/delete — Delete a machine record. */
+async function handleDelete(req: Request, env: Env): Promise<Response> {
+  const ip = getClientIP(req);
+  if (await isRateLimited(env.LICENSE_KV, `admin:${ip}`, 20)) {
+    return jsonResponse({ error: "rate_limited" }, 429);
+  }
+
+  if (!verifyAdminAuth(req, env)) {
+    return jsonResponse({ error: "unauthorized" }, 401);
+  }
+
+  const body = await req.json<{ machine_id: string }>();
+  if (!body.machine_id) {
+    return jsonResponse({ error: "invalid" }, 400);
+  }
+
+  const raw = await env.LICENSE_KV.get(`machine:${body.machine_id}`);
+  if (!raw) {
+    return jsonResponse({ error: "not_found" }, 404);
+  }
+
+  await env.LICENSE_KV.delete(`machine:${body.machine_id}`);
+
+  return jsonResponse({ ok: true });
+}
+
 // ── Router ───────────────────────────────────────────────────────────────────
 
 export default {
@@ -689,6 +715,11 @@ export default {
       // Route: POST /admin/nickname
       if (url.pathname === "/admin/nickname" && method === "POST") {
         return await handleNickname(request, env);
+      }
+
+      // Route: POST /admin/delete
+      if (url.pathname === "/admin/delete" && method === "POST") {
+        return await handleDelete(request, env);
       }
 
       // 404 for everything else
