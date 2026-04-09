@@ -26,10 +26,10 @@ class ImageService:
 
     @staticmethod
     def generate_output_path(input_path: str) -> str:
-        """Generate a non-conflicting processed output path for an input image.
+        """Generate processed output path for an input image (always overwrites).
 
-        Creates a path like 'image_processed.png' or 'image_processed_1.png'
-        if a conflict exists.
+        Creates a deterministic path like 'image_processed.png'. If the file
+        exists, it will be overwritten on the next pipeline run.
 
         Args:
             input_path: Absolute path to the input image
@@ -45,22 +45,10 @@ class ImageService:
         if not ext:
             ext = ".png"
 
+        # Strip existing _processed suffix to avoid double suffixes
         base_name = name if name.endswith("_processed") else f"{name}_processed"
-        counter = 1 if name.endswith("_processed") else 0
 
-        candidate_name = base_name if counter == 0 else f"{base_name}_{counter}"
-        candidate_path = os.path.abspath(
-            os.path.join(directory, f"{candidate_name}{ext}")
-        )
-
-        while os.path.exists(candidate_path):
-            counter = 1 if counter == 0 else counter + 1
-            candidate_name = f"{base_name}_{counter}"
-            candidate_path = os.path.abspath(
-                os.path.join(directory, f"{candidate_name}{ext}")
-            )
-
-        return candidate_path
+        return os.path.abspath(os.path.join(directory, f"{base_name}{ext}"))
 
     @staticmethod
     def discover_existing_variants(

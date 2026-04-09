@@ -1,32 +1,13 @@
 {
-  "active_plan": "D:/work/phantast-py-stem-cell-confluency/.sisyphus/plans/worker-admin-delete-entry.md",
-  "started_at": "2026-04-09T06:45:22Z",
+  "active_plan": "D:/work/phantast-py-stem-cell-confluency/.sisyphus/plans/pipeline-overwrite-plan.md",
+  "started_at": "2026-04-09T08:15:00Z",
   "session_ids": [
-    "ses_28f2748dbffeKxspBxsCAuZLic"
+    "ses_current"
   ],
-  "plan_name": "worker-admin-delete-entry",
+  "plan_name": "pipeline-overwrite",
   "worktree_path": "D:/work/phantast-py-stem-cell-confluency",
   "session_origins": {
-    "ses_28f2748dbffeKxspBxsCAuZLic": "direct"
+    "ses_current": "direct"
   },
-  "task_sessions": {
-    "todo:1": {
-      "task_key": "todo:1",
-      "task_label": "1",
-      "task_title": "Add `POST /admin/delete` endpoint + `handleDelete` handler",
-      "session_id": "ses_28efdaaadffegvEs6rDV1XWdnw",
-      "agent": "Sisyphus-Junior",
-      "category": "quick",
-      "updated_at": "2026-04-09T06:57:10.202Z"
-    },
-    "todo:2": {
-      "task_key": "todo:2",
-      "task_label": "2",
-      "task_title": "Add trash button + `confirmDelete` / `deleteMachine` JS in `renderAdminPage()`",
-      "session_id": "ses_28ef3c8f9ffetTzVXrHltpbb3O",
-      "agent": "Sisyphus-Junior",
-      "category": "quick",
-      "updated_at": "2026-04-09T07:05:40.867Z"
-    }
-  }
+  "task_sessions": {}
 }
