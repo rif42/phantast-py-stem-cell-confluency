@@ -223,6 +223,7 @@ function renderAdminPage(token: string): string {
     background: rgba(239,68,68,0.1);
   }
   .btn-confirm:hover { background: #ef4444; color: #fff; }
+  .btn-delete svg { vertical-align: middle; }
   .nickname-input {
     background: #121415;
     border: 1px solid #2a2e33;
@@ -393,6 +394,7 @@ async function loadMachines() {
     const actionBtn = m.status === "allowed"
       ? '<button class="btn btn-danger" data-machine-id="' + machineIdAttr + '" onclick="confirmRevoke(this)">Revoke</button>'
       : '<button class="btn" data-machine-id="' + machineIdAttr + '" onclick="unrevoke(this)">Unrevoke</button>';
+    const deleteBtn = '<button class="btn btn-danger btn-delete" data-machine-id="' + machineIdAttr + '" onclick="confirmDelete(this)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h10M5 4V2.5h4V4M6 6.5v3.5M8 6.5v3.5M3.5 4l.5 8h6l.5-8"/></svg></button>';
 
     html += '<tr>' +
       '<td>' +
@@ -403,7 +405,7 @@ async function loadMachines() {
       '<td>' + formatDate(m.first_seen) + '</td>' +
       '<td title="' + esc(m.last_seen || '') + '">' + timeAgo(m.last_seen) + '</td>' +
       '<td><span class="badge ' + badgeClass + '">' + esc(m.status) + '</span></td>' +
-      '<td class="actions-cell">' + actionBtn + '</td>' +
+      '<td class="actions-cell">' + actionBtn + deleteBtn + '</td>' +
     '</tr>';
   }
   document.getElementById("machine-table-body").innerHTML = html;
@@ -427,8 +429,31 @@ async function confirmRevoke(btn) {
   }, 3000);
 }
 
+async function confirmDelete(btn) {
+  const machineId = btn.dataset.machineId;
+  if (!machineId) return;
+  if (btn.dataset.confirming === "true") {
+    await deleteMachine(machineId);
+    return;
+  }
+  btn.dataset.confirming = "true";
+  const origHTML = btn.innerHTML;
+  btn.innerHTML = "✕";
+  btn.className = "btn btn-confirm";
+  setTimeout(() => {
+    btn.dataset.confirming = "false";
+    btn.innerHTML = origHTML;
+    btn.className = "btn btn-danger btn-delete";
+  }, 3000);
+}
+
 async function revoke(machineId) {
   await api("/admin/revoke", "POST", { machine_id: machineId });
+  loadMachines();
+}
+
+async function deleteMachine(machineId) {
+  await api("/admin/delete", "POST", { machine_id: machineId });
   loadMachines();
 }
 
