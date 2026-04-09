@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import logging
+from datetime import datetime
 from typing import Any, Iterable, Mapping
 
 import cv2
@@ -87,9 +88,38 @@ def create_report_header(image: np.ndarray, metadata: dict) -> np.ndarray:
     )
 
     # Left side — UUID (offset to avoid logo)
+    # Build progressively shorter subtitle versions for narrow images
+    uuid = metadata.get("uuid", "N/A")
+    timestamp = metadata.get("timestamp", "N/A")
+    basename = metadata.get("basename", "N/A")
+
+    # Available width: full width minus logo reserved width minus padding
+    available_width = width - LOGO_RESERVED_WIDTH - 20
+
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    subtitle_scale = 0.5
+    subtitle_thickness = 1
+
+    # Try full text first
+    subtitle_text = f"ID: {uuid} | {timestamp} | {basename}"
+    (text_width, _), _ = cv2.getTextSize(
+        subtitle_text, font, subtitle_scale, subtitle_thickness
+    )
+
+    # If too wide, try without timestamp
+    if text_width > available_width:
+        subtitle_text = f"ID: {uuid} | {basename}"
+        (text_width, _), _ = cv2.getTextSize(
+            subtitle_text, font, subtitle_scale, subtitle_thickness
+        )
+
+    # If still too wide, show only ID (minimum viable info)
+    if text_width > available_width:
+        subtitle_text = f"ID: {uuid}"
+
     cv2.putText(
         header,
-        f"ID: {metadata.get('uuid', 'N/A')}",
+        subtitle_text,
         (left_x, 52),
         font,
         subtitle_scale,
@@ -303,6 +333,12 @@ class PipelineWorker(QObject):
                     self.progress.emit(step_name, int((step_index / total_steps) * 100))
 
             output_image = self._prepare_for_save(processed_image)
+            # Populate report metadata with timestamp and basename before header creation
+            if report_metadata:
+                report_metadata["timestamp"] = datetime.now().strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+                report_metadata["basename"] = get_base_name(input_path)
             if report_metadata and output_image.shape[1] >= 400:
                 output_image = create_report_header(output_image, report_metadata)
             output_image = overlay_logo(output_image)
