@@ -247,10 +247,13 @@ def test_step_returning_none_emits_error(qtbot, synthetic_input_path, tmp_path):
 
 
 def test_pipeline_finished_updates_canvas_and_current_image(monkeypatch, tmp_path):
+    """Test that after pipeline finishes, we stay on the original image view."""
     window = MainWindow()
     output_path = tmp_path / "processed.png"
+    original_path = tmp_path / "original.png"
     src = FIXTURES_DIR / "synthetic_stem_cells.png"
     output_path.write_bytes(src.read_bytes())
+    original_path.write_bytes(src.read_bytes())
 
     loaded_paths = []
 
@@ -263,13 +266,19 @@ def test_pipeline_finished_updates_canvas_and_current_image(monkeypatch, tmp_pat
     monkeypatch.setattr(window, "_update_run_button_state", lambda: None)
 
     monkeypatch.setattr(
-        window, "_get_current_metadata", lambda: {"filename": "processed.png"}
+        window, "_get_current_metadata", lambda: {"filename": "original.png"}
     )
+
+    # Set up an original image (simulating that user had an original image loaded)
+    window.current_image_path = str(original_path)
+    window._original_image_path = str(original_path)
 
     window._handle_pipeline_finished(str(output_path))
 
-    assert window.current_image_path == str(output_path)
-    assert loaded_paths == [str(output_path)]
+    # After pipeline finishes, we should stay on the ORIGINAL image, not switch to processed
+    assert window.current_image_path == str(original_path)  # NOT output_path
+    assert window._processed_image_path == str(output_path)  # Processed path stored
+    assert loaded_paths == []  # load_image NOT called with processed path
     assert window.image_model.active_image is not None
     assert window.image_model.active_image["filepath"] == str(output_path)
     window.close()

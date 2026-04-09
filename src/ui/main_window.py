@@ -500,20 +500,28 @@ class MainWindow(QMainWindow):
             self.right_panel.clear()
 
     def _update_run_button_state(self):
-        """Enable run button only when image and pipeline steps are available."""
+        """Enable run button when pipeline has required nodes."""
         pipeline_controller = getattr(self, "pipeline_controller", None)
         nodes = (
             list(pipeline_controller.pipeline.nodes)
             if pipeline_controller is not None
             else []
         )
+
+        # Check for required node types
+        input_nodes = [
+            node
+            for node in nodes
+            if node.type in ("input_single_image", "input_image_folder")
+        ]
+        segmentation_nodes = [node for node in nodes if node.type == "phantast"]
+        has_input = len(input_nodes) > 0
+        has_segmentation = len(segmentation_nodes) > 0
+
         folder_node = next(
             (node for node in nodes if node.type == "input_image_folder"),
             None,
         )
-
-        executor = getattr(self, "pipeline_executor", None)
-        is_running = executor is not None and executor.is_running()
 
         if folder_node is not None:
             folder_path = str(folder_node.parameters.get("folder_path", ""))
@@ -521,18 +529,14 @@ class MainWindow(QMainWindow):
                 folder_path, self.image_model.files
             )
             has_eligible_inputs = len(batch_snapshot) > 0
-            has_executable_nodes = self.pipeline_service.has_enabled_executable_nodes(
-                nodes
-            )
-            is_enabled = has_eligible_inputs and has_executable_nodes and not is_running
+            is_enabled = has_eligible_inputs and has_input and has_segmentation
             disabled_tooltip = (
-                "Select a folder with eligible images and add processing steps"
+                "Select a folder with images and add a PHANTAST segmentation step"
             )
         else:
             has_image = self.current_image_path is not None
-            has_nodes = len(nodes) > 0
-            is_enabled = has_image and has_nodes and not is_running
-            disabled_tooltip = "Load an image and add processing steps"
+            is_enabled = has_image and has_input and has_segmentation
+            disabled_tooltip = "Load an image and add a PHANTAST segmentation step"
 
         self.pipeline_stack.run_button.setEnabled(is_enabled)
         if is_enabled:
@@ -1033,14 +1037,12 @@ class MainWindow(QMainWindow):
             self.image_model.current_folder = None
             self.image_model.files = []
 
-        self.current_image_path = output_path
         self._processed_image_path = output_path
-        self.image_canvas.load_image(output_path)
 
         if self._mask_image_path:
             self.image_canvas.set_overlay_image(self._mask_image_path)
         self.comparison_controls.show()
-        self.comparison_controls.set_view_mode("processed")
+        self.comparison_controls.set_view_mode("original")
 
         metadata = self._get_current_metadata()
         if metadata:
@@ -1097,7 +1099,6 @@ class MainWindow(QMainWindow):
             self.status_label.setText(message or "Processing started...")
             self.status_progress.setVisible(True)
             self.status_progress.setValue(max(0, min(100, percent)))
-            self.pipeline_stack.run_button.setEnabled(False)
             self.pipeline_stack.run_button.setText("Run Pipeline")
             self.pipeline_stack.run_button.setToolTip("Pipeline is running")
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -1255,12 +1256,9 @@ class MainWindow(QMainWindow):
 
         if found_any:
             self.comparison_controls.show()
-            if self._processed_image_path:
-                self.comparison_controls.set_view_mode("processed")
-                self.image_canvas.load_image(self._processed_image_path)
-                self.current_image_path = self._processed_image_path
-            else:
-                self.comparison_controls.set_view_mode("original")
+            # Stay on original image, don't auto-switch to processed
+            self.comparison_controls.set_view_mode("original")
+            # current_image_path already points to original, don't overwrite
 
         # Update metadata
         metadata = self._get_current_metadata()
