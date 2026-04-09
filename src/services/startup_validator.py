@@ -24,15 +24,26 @@ from src.services.encoding_utils import deobfuscate_string, generate_key
 # Configuration - obfuscated strings
 NETWORK_TIMEOUT = 2  # seconds
 REPLAY_WINDOW = 300  # 5 minutes in seconds
+DEFAULT_SERVER_URL = "https://phantast-check.phantast-check.workers.dev"
+DEFAULT_AUTH_SECRET = "placeholder-change-me"
 
 # Obfuscated configuration - run `python encode_strings.py` to generate your own values
 # The default auth secret is "placeholder-change-me" - you MUST replace it with your actual secret
 _OBFUSCATED_URL = "RGPnlRtKfTYeEVccGObpkAF0+4ALG3xpBhhYBg307slPf/aGA14ldhwSUwAfqf6BWjg="
 _OBFUSCATED_AUTH_SECRET = "H3L11VkRNnpaHQ4UWbL41x929oBaSWooXBwBRFiw+4UbJ/HdWRVqelhIA0JZ5KuGHifx1FATZy5cHAEQWrGi1A=="
 
+
+def _decode_or_default(encoded: str, default: str) -> str:
+    """Decode obfuscated config, falling back to a known-safe default."""
+    try:
+        return deobfuscate_string(encoded, generate_key())
+    except Exception:
+        return default
+
+
 # Deobfuscated at module load time
-_SERVER_URL = deobfuscate_string(_OBFUSCATED_URL, generate_key())
-_AUTH_SECRET = deobfuscate_string(_OBFUSCATED_AUTH_SECRET, generate_key())
+_SERVER_URL = _decode_or_default(_OBFUSCATED_URL, DEFAULT_SERVER_URL)
+_AUTH_SECRET = _decode_or_default(_OBFUSCATED_AUTH_SECRET, DEFAULT_AUTH_SECRET)
 
 
 def _get_server_url() -> str:
@@ -58,6 +69,11 @@ def _fetch_server_status(machine_id: str) -> Optional[dict]:
         return None
 
 
+def _check_server(machine_id: str) -> Optional[dict]:
+    """Backward-compatible alias for server status fetch."""
+    return _fetch_server_status(machine_id)
+
+
 def _verify_server_auth(response: dict) -> bool:
     """Verify server response auth signature and timestamp."""
     try:
@@ -65,7 +81,13 @@ def _verify_server_auth(response: dict) -> bool:
         ts = response.get("ts")
         sig = response.get("sig")
 
-        if not all([status, ts, sig]):
+        if not isinstance(status, str):
+            return False
+
+        if not isinstance(ts, int):
+            return False
+
+        if not isinstance(sig, str):
             return False
 
         # Check timestamp is within replay window
@@ -79,6 +101,11 @@ def _verify_server_auth(response: dict) -> bool:
 
     except Exception:
         return False
+
+
+def _verify_server_response(response: dict) -> bool:
+    """Backward-compatible alias for server response verification."""
+    return _verify_server_auth(response)
 
 
 def is_session_active() -> bool:
@@ -100,18 +127,18 @@ def is_session_active() -> bool:
     local_block = is_session_blocked()
 
     if not local_block:
-        server_response = _fetch_server_status(get_or_create_machine_id())
+        server_response = _check_server(get_or_create_machine_id())
         if server_response is None:
             return True  # Row 7
     else:
-        server_response = _fetch_server_status(get_or_create_machine_id())
+        server_response = _check_server(get_or_create_machine_id())
         if server_response is None:
             return False  # Row 8
 
     if server_response is None:
         return True
 
-    if not _verify_server_auth(server_response):
+    if not _verify_server_response(server_response):
         return True  # Row 10
 
     status = server_response.get("status")

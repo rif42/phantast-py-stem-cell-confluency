@@ -113,6 +113,11 @@ def _get_state_manager() -> AppStateManager:
     return _state_manager
 
 
+def _get_persistence() -> AppStateManager:
+    """Backward-compatible alias for the shared persistence manager."""
+    return _get_state_manager()
+
+
 def check_state_flag() -> bool:
     """Check if state flag is set."""
     return _get_state_manager().is_flagged()
@@ -126,6 +131,21 @@ def set_state_flag() -> bool:
 def clear_state_flag() -> bool:
     """Clear state flag."""
     return _get_state_manager().clear_flagged()
+
+
+def is_session_blocked() -> bool:
+    """Backward-compatible session block check used by startup validation."""
+    return _get_persistence().is_flagged()
+
+
+def set_session_block() -> bool:
+    """Backward-compatible session block setter used by startup validation."""
+    return _get_persistence().set_flagged()
+
+
+def clear_session_block() -> bool:
+    """Backward-compatible session block clearer used by startup validation."""
+    return _get_persistence().clear_flagged()
 
 
 if __name__ == "__main__":

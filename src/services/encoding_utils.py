@@ -41,6 +41,16 @@ def encode_for_config(plaintext: str) -> str:
     return encode_secure(plaintext, key)
 
 
+def obfuscate_string(plaintext: str, key: bytes) -> str:
+    """Backward-compatible alias for secure string encoding."""
+    return encode_secure(plaintext, key)
+
+
+def deobfuscate_string(encoded: str, key: bytes) -> str:
+    """Backward-compatible alias for secure string decoding."""
+    return decode_secure(encoded, key)
+
+
 if __name__ == "__main__":
     key = generate_key()
     print(f"Key: {key.hex()}")
