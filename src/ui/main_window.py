@@ -155,6 +155,7 @@ class MainWindow(QMainWindow):
         self._batch_success_count: int = 0
         self._batch_failure_count: int = 0
         self.progress_overlay: Optional[ProgressOverlay] = None
+        self._selected_crop_node_id: str | None = None  # Track selected crop node
 
         # Initialize services
         self.batch_service = BatchService()
@@ -477,6 +478,10 @@ class MainWindow(QMainWindow):
             self.image_controller.handle_file_selected
         )
 
+        # Canvas crop overlay signals
+        self.image_canvas.crop_rect_changed.connect(self._on_crop_rect_changed)
+        self.image_canvas.crop_rect_change_finished.connect(self._on_crop_rect_finished)
+
     def _update_empty_state(self):
         """Update UI based on whether an image is loaded."""
         has_image = self.current_image_path is not None
@@ -746,6 +751,7 @@ class MainWindow(QMainWindow):
             "input_single_image",
             "input_image_folder",
         )
+        is_crop_node = node_to_delete is not None and node_to_delete.type == "crop"
 
         self.pipeline_controller.remove_node(node_id)
         self._refresh_pipeline_view()
@@ -754,6 +760,11 @@ class MainWindow(QMainWindow):
         if is_input_node:
             # Reset center view and right sidebar for input node deletion
             self._reset_for_input_deletion()
+        elif is_crop_node:
+            # Hide crop overlay if crop node is deleted
+            self._selected_crop_node_id = None
+            self.image_canvas.set_crop_mode(False)
+            self.right_panel.show_metadata(self._get_current_metadata())
         else:
             # If we deleted the selected node, show metadata
             self.right_panel.show_metadata(self._get_current_metadata())
@@ -787,6 +798,20 @@ class MainWindow(QMainWindow):
     def handle_node_selected(self, node_data):
         """Handle node selection - show properties or folder explorer."""
         node_type = node_data.get("type", "")
+        node_id = node_data.get("id", "")
+
+        # Handle crop node selection
+        if node_type == "crop":
+            self._selected_crop_node_id = node_id
+            params = node_data.get("parameters", {})
+            x = params.get("x", 0)
+            y = params.get("y", 0)
+            width = params.get("width", 0)
+            height = params.get("height", 0)
+            self.image_canvas.set_crop_mode(True, (x, y, width, height))
+        else:
+            self._selected_crop_node_id = None
+            self.image_canvas.set_crop_mode(False)
 
         if node_type == "input_image_folder":
             # For image folder node, show folder explorer and current image metadata
@@ -799,6 +824,53 @@ class MainWindow(QMainWindow):
     def handle_node_param_changed(self, node_id, param_name, value):
         """Handle parameter change from properties panel and auto-save."""
         self.pipeline_controller.update_node_params(node_id, {param_name: value})
+
+        # If this is the selected crop node, update the overlay
+        if self._selected_crop_node_id == node_id:
+            if param_name in ("x", "y", "width", "height"):
+                # Get all current crop parameters
+                for node in self.pipeline_controller.pipeline.nodes:
+                    if node.id == node_id:
+                        x = node.parameters.get("x", 0)
+                        y = node.parameters.get("y", 0)
+                        width = node.parameters.get("width", 0)
+                        height = node.parameters.get("height", 0)
+                        self.image_canvas.update_crop_rect(x, y, width, height)
+                        break
+
+    def _on_crop_rect_changed(self, x: int, y: int, width: int, height: int):
+        """Handle live crop rect updates during dragging."""
+        pass  # Live updates - no need to update node params until finished
+
+    def _on_crop_rect_finished(self, x: int, y: int, width: int, height: int):
+        """Handle crop rect change completion - update node parameters."""
+        if self._selected_crop_node_id:
+            self.pipeline_controller.update_node_params(
+                self._selected_crop_node_id,
+                {"x": x, "y": y, "width": width, "height": height},
+            )
+            # Refresh the properties panel to show new values
+            self._refresh_crop_node_properties()
+
+    def _refresh_crop_node_properties(self):
+        """Refresh the right panel to show updated crop parameters."""
+        if not self._selected_crop_node_id:
+            return
+
+        # Find the crop node and refresh properties display
+        for node in self.pipeline_controller.pipeline.nodes:
+            if node.id == self._selected_crop_node_id:
+                node_data = {
+                    "id": node.id,
+                    "type": node.type,
+                    "name": node.name,
+                    "description": node.description,
+                    "enabled": node.enabled,
+                    "icon": node.icon or "⚙️",
+                    "parameters": node.parameters,
+                }
+                self.right_panel.show_properties(node_data, self.available_nodes)
+                break
 
     def handle_run_pipeline(self):
         """Handle run pipeline button click."""

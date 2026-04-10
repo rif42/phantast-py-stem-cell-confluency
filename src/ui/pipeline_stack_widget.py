@@ -565,7 +565,13 @@ class PipelineStackWidget(QFrame):
 
             border_color = "#2D3336"  # default
             if is_selected:
-                border_color = "#00B884"  # selected accent
+                node_widget.setStyleSheet(f"""
+                    #nodeCardSelected {{
+                        background-color: transparent;
+                        border: 2.5px solid {border_color};
+                        border-radius: 8px;
+                    }}
+                """)
             elif ntype == "input":
                 border_color = "#3B82F6"  # blue for input
             elif ntype == "algorithm":
