@@ -1114,7 +1114,7 @@ class MainWindow(QMainWindow):
         if self._mask_image_path:
             self.image_canvas.set_overlay_image(self._mask_image_path)
         self.comparison_controls.show()
-        self.comparison_controls.set_view_mode("original")
+        self.comparison_controls.set_view_mode("processed")
 
         metadata = self._get_current_metadata()
         if metadata:
@@ -1328,8 +1328,8 @@ class MainWindow(QMainWindow):
 
         if found_any:
             self.comparison_controls.show()
-            # Stay on original image, don't auto-switch to processed
-            self.comparison_controls.set_view_mode("original")
+            # Show processed image by default after loading
+            self.comparison_controls.set_view_mode("processed")
             # current_image_path already points to original, don't overwrite
 
         # Update metadata

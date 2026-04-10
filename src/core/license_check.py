@@ -22,7 +22,7 @@ PROCEED = "PROCEED"
 EXIT = "EXIT"
 
 # Configuration
-DEFAULT_WORKER_URL = "https://phantastlab-license.phantast-check.workers.dev"
+DEFAULT_WORKER_URL = "https://phantastlab-license.rif42.workers.dev"
 CONNECT_TIMEOUT = 5  # seconds
 READ_TIMEOUT = 10  # seconds
 CACHE_MAX_AGE_DAYS = 7

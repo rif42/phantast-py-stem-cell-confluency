@@ -24,12 +24,12 @@ from src.services.encoding_utils import deobfuscate_string, generate_key
 # Configuration - obfuscated strings
 NETWORK_TIMEOUT = 2  # seconds
 REPLAY_WINDOW = 300  # 5 minutes in seconds
-DEFAULT_SERVER_URL = "https://phantast-check.phantast-check.workers.dev"
+DEFAULT_SERVER_URL = "https://phantastlab-license.rif42.workers.dev"
 DEFAULT_AUTH_SECRET = "placeholder-change-me"
 
 # Obfuscated configuration - run `python encode_strings.py` to generate your own values
 # The default auth secret is "placeholder-change-me" - you MUST replace it with your actual secret
-_OBFUSCATED_URL = "RGPnlRtKfTYeEVccGObpkAF0+4ALG3xpBhhYBg307slPf/aGA14ldhwSUwAfqf6BWjg="
+_OBFUSCATED_URL = "3ef01adc4d8f55b33aee29812e7647aa70b81e8c61505c1b20b18c572e7b6680"
 _OBFUSCATED_AUTH_SECRET = "H3L11VkRNnpaHQ4UWbL41x929oBaSWooXBwBRFiw+4UbJ/HdWRVqelhIA0JZ5KuGHifx1FATZy5cHAEQWrGi1A=="
 
 

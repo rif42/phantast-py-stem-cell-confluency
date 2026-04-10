@@ -21,7 +21,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from src.services.encoding_utils import (
-    encode_for_source,
+    encode_for_config as encode_for_source,
     deobfuscate_string,
     generate_key,
 )
@@ -31,7 +31,7 @@ def main():
     parser = argparse.ArgumentParser(description="Encode strings for configuration")
     parser.add_argument(
         "--url",
-        help="Server URL to obfuscate (e.g. https://phantast-check.phantast-check.workers.dev)",
+        help="Server URL to obfuscate (e.g. https://phantastlab-license.rif42.workers.dev)",
     )
     parser.add_argument("--secret", help="HMAC secret to obfuscate")
     args = parser.parse_args()

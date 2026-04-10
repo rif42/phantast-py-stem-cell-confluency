@@ -100,6 +100,8 @@ class ComparisonControls(QWidget):
         was_blocked = self.view_toggle.blockSignals(True)
         self.view_toggle.setChecked(mode == "processed")
         self.view_toggle.blockSignals(was_blocked)
+        # Emit signal to trigger image loading
+        self.view_mode_changed.emit(mode)
 
     def reset(self):
         """Reset to default state and hide."""

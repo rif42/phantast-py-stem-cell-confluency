@@ -41,7 +41,7 @@ class TestXOREncodeDecode:
 class TestObfuscateString:
     def test_roundtrip(self):
         key = generate_key()
-        plaintext = "https://phantast-check.phantast-check.workers.dev"
+        plaintext = "https://phantastlab-license.rif42.workers.dev"
         encoded = obfuscate_string(plaintext, key)
         decoded = deobfuscate_string(encoded, key)
         assert decoded == plaintext

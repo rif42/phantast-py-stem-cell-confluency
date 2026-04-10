@@ -475,21 +475,25 @@ class PipelineConstructionWidget(QWidget):
             # Dynamic border styling based on type
             ntype = node.get("type", "")
             border_color = "#2D3336"  # default
+            border_width = "1px"
             if is_selected:
-                border_color = "#00B884"  # selected process
+                border_color = "#4ADE80"  # light green for selected
+                border_width = "3px"
             elif ntype == "input":
                 border_color = "#3B82F6"  # blue for input
                 if is_selected:
                     border_color = "#60A5FA"
+                    border_width = "3px"
             elif ntype == "algorithm":
                 border_color = "#E8A317"  # orange for output
                 if is_selected:
                     border_color = "#FCD34D"
+                    border_width = "3px"
 
             node_widget.setStyleSheet(f"""
                 #nodeCard, #nodeCardSelected {{
                     background-color: transparent;
-                    border: 1px solid {border_color};
+                    border: {border_width} solid {border_color};
                     border-radius: 8px;
                 }}
                 #nodeCard:hover {{
@@ -905,7 +909,7 @@ class PipelineConstructionWidget(QWidget):
             }
             #nodeCardSelected {
                 background-color: transparent;
-                border: 1px solid #00B884;
+                border: 3px solid #4ADE80;
                 border-radius: 8px;
             }
             #nodeName {
