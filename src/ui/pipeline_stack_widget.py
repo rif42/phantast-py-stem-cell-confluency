@@ -1,24 +1,19 @@
 """Pipeline Stack Widget - Reusable pipeline node stack component."""
 
-import os
-import json
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QSpacerItem,
     QSizePolicy,
     QFrame,
     QScrollArea,
     QMenu,
-    QDoubleSpinBox,
-    QSpinBox,
     QWidgetAction,
 )
-from PyQt6.QtCore import Qt, pyqtSignal, QPoint, QMimeData
-from PyQt6.QtGui import QIcon, QPainter, QColor, QPen, QDrag
+from PyQt6.QtCore import Qt, pyqtSignal, QMimeData
+from PyQt6.QtGui import QPainter, QColor, QDrag
 
 
 class ToggleSwitch(QPushButton):
@@ -572,12 +567,12 @@ class PipelineStackWidget(QFrame):
                 border_color = cat_colors[ncategory][0]  # category color
 
             if is_selected:
-                node_widget.setStyleSheet(f"""
-                    #nodeCardSelected {{
+                node_widget.setStyleSheet("""
+                    #nodeCardSelected {
                         background-color: rgba(0, 184, 132, 0.12);
                         border: 4px solid #00B884;
                         border-radius: 8px;
-                    }}
+                    }
                 """)
             else:
                 node_widget.setStyleSheet(f"""
