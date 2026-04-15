@@ -319,8 +319,10 @@ class MainWindow(QMainWindow):
         self.btn_pan.setCheckable(True)
         self.btn_pan.clicked.connect(self.toggle_pan_mode)
 
-        btn_measure = QPushButton("📏", parent=toolbar)
-        btn_measure.setObjectName("toolBtn")
+        self.btn_measure = QPushButton("📏", parent=toolbar)
+        self.btn_measure.setObjectName("toolBtn")
+        self.btn_measure.setCheckable(True)
+        self.btn_measure.clicked.connect(self.toggle_ruler_mode)
 
         btn_zoom_out = QPushButton("−", parent=toolbar)
         btn_zoom_out.setObjectName("toolBtn")
@@ -335,7 +337,13 @@ class MainWindow(QMainWindow):
         btn_zoom_in.setObjectName("toolBtn")
         btn_zoom_in.clicked.connect(self.action_zoom_in)
 
-        for w in [self.btn_pan, btn_measure, btn_zoom_out, self.lbl_zoom, btn_zoom_in]:
+        for w in [
+            self.btn_pan,
+            self.btn_measure,
+            btn_zoom_out,
+            self.lbl_zoom,
+            btn_zoom_in,
+        ]:
             tb_layout.addWidget(w)
 
         toolbar_layout.addStretch()
@@ -481,6 +489,9 @@ class MainWindow(QMainWindow):
         # Canvas crop overlay signals
         self.image_canvas.crop_rect_changed.connect(self._on_crop_rect_changed)
         self.image_canvas.crop_rect_change_finished.connect(self._on_crop_rect_finished)
+        self.image_canvas.ruler_measurement_finished.connect(
+            self._on_ruler_measurement_finished
+        )
 
     def _update_empty_state(self):
         """Update UI based on whether an image is loaded."""
@@ -502,6 +513,7 @@ class MainWindow(QMainWindow):
 
         # Update right panel
         if not has_image:
+            self._set_ruler_tool_state(False)
             self.right_panel.clear()
 
     def _update_run_button_state(self):
@@ -632,6 +644,9 @@ class MainWindow(QMainWindow):
 
     def toggle_pan_mode(self, checked):
         """Toggle canvas pan mode."""
+        if checked and hasattr(self, "btn_measure") and self.btn_measure.isChecked():
+            self._set_ruler_tool_state(False)
+
         if checked:
             self.btn_pan.setObjectName("toolBtnActive")
         else:
@@ -641,6 +656,20 @@ class MainWindow(QMainWindow):
         self.btn_pan.setStyleSheet(self.btn_pan.styleSheet())
 
         self.image_canvas.set_pan_mode(checked)
+
+    def toggle_ruler_mode(self, checked):
+        """Toggle canvas ruler mode."""
+        if checked and self.btn_pan.isChecked():
+            self.btn_pan.setChecked(False)
+            self.toggle_pan_mode(False)
+
+        if checked:
+            self._set_ruler_tool_state(True)
+            if not self.image_canvas.is_ruler_mode_active():
+                self._set_ruler_tool_state(False)
+            return
+
+        self._set_ruler_tool_state(False)
 
     def action_zoom_in(self):
         """Zoom in on canvas."""
@@ -781,6 +810,8 @@ class MainWindow(QMainWindow):
         if hasattr(self, "comparison_controls"):
             self.comparison_controls.reset()
 
+        self._set_ruler_tool_state(False)
+
         # Update empty state (hides image, clears right panel)
         self._update_empty_state()
 
@@ -803,6 +834,7 @@ class MainWindow(QMainWindow):
         # Handle crop node selection
         if node_type == "crop":
             self._selected_crop_node_id = node_id
+            self._set_ruler_tool_state(False)
             params = node_data.get("parameters", {})
             x = params.get("x", 0)
             y = params.get("y", 0)
@@ -1211,10 +1243,12 @@ class MainWindow(QMainWindow):
         if mode == "original" and self._original_image_path:
             self.current_image_path = self._original_image_path
             self.image_canvas.load_image(self._original_image_path)
+            self._set_ruler_tool_state(False)
             self._restore_overlay_if_needed()
         elif mode == "processed" and self._processed_image_path:
             self.current_image_path = self._processed_image_path
             self.image_canvas.load_image(self._processed_image_path)
+            self._set_ruler_tool_state(False)
             self._restore_overlay_if_needed()
 
     def _on_mask_visibility_changed(self, visible: bool):
@@ -1222,6 +1256,24 @@ class MainWindow(QMainWindow):
         if visible and self._mask_image_path:
             self.image_canvas.set_overlay_image(self._mask_image_path)
         self.image_canvas.show_overlay(visible)
+
+    def _set_tool_button_active(self, button: QPushButton, active: bool):
+        """Apply the shared toolbar active/inactive styling."""
+        button.setObjectName("toolBtnActive" if active else "toolBtn")
+        button.setStyleSheet(button.styleSheet())
+
+    def _set_ruler_tool_state(self, active: bool):
+        """Synchronize ruler button state with the canvas."""
+        if not hasattr(self, "btn_measure"):
+            return
+
+        self.btn_measure.setChecked(active)
+        self._set_tool_button_active(self.btn_measure, active)
+        self.image_canvas.set_ruler_mode(active)
+
+    def _on_ruler_measurement_finished(self, pixels: int):
+        """Show the final ruler measurement in the status bar."""
+        self.status_label.setText(f"Measured: {pixels} px")
 
     def _restore_overlay_if_needed(self):
         """Restore overlay after base image changes when mask is available."""
@@ -1307,6 +1359,7 @@ class MainWindow(QMainWindow):
         self.current_image_path = filepath
         self.comparison_controls.reset()
         self.image_canvas.load_image(filepath)
+        self._set_ruler_tool_state(False)
         self._update_empty_state()
 
         # Auto-discover existing processed and mask images
