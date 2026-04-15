@@ -1,0 +1,57 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.0.2, pluggy-1.6.0 -- C:\Program Files\Python314\python.exe
+cachedir: .pytest_cache
+PyQt6 6.10.1 -- Qt runtime 6.10.1 -- Qt compiled 6.10.0
+rootdir: D:\work\phantastlab
+configfile: pytest.ini
+plugins: anyio-4.11.0, Faker-40.11.0, qt-4.5.0, zarr-3.1.5
+collecting ... collected 2 items
+
+tests/ui/test_pipeline_stack_widget.py::test_selected_process_node_has_green_outline FAILED [ 50%]
+tests/ui/test_pipeline_stack_widget.py::test_unselected_process_node_does_not_have_green_outline PASSED [100%]
+
+================================== FAILURES ===================================
+________________ test_selected_process_node_has_green_outline _________________
+
+qapp = <PyQt6.QtWidgets.QApplication object at 0x000001D8AAF63D90>
+qtbot = <pytestqt.qtbot.QtBot object at 0x000001D8AAF2E660>
+
+    def test_selected_process_node_has_green_outline(qapp, qtbot):
+        """Selected process node should have green border and tint."""
+        widget = PipelineStackWidget()
+        qtbot.addWidget(widget)
+    
+        widget.pipeline = {
+            "nodes": [
+                {
+                    "id": "n1",
+                    "type": "clahe",
+                    "name": "CLAHE",
+                    "category": "image_processing",
+                    "enabled": True,
+                    "icon": "\u2699\ufe0f",
+                },
+            ]
+        }
+        widget.active_node_id = "n1"
+        widget.render_nodes()
+    
+        # Find the node widget for n1
+        node_widget = None
+        for i in range(widget.nodes_inner_layout.count()):
+            item = widget.nodes_inner_layout.itemAt(i)
+            w = item.widget()
+            if isinstance(w, PipelineNodeWidget) and w.node_id == "n1":
+                node_widget = w
+                break
+    
+        assert node_widget is not None, "Could not find PipelineNodeWidget for n1"
+    
+        style = node_widget.styleSheet()
+>       assert "border: 4px solid #00B884" in style
+E       AssertionError: assert 'border: 4px solid #00B884' in '\n                #nodeCard, #nodeCardSelected {\n                    background-color: transparent;\n                    border: 1px solid #2D3336;\n                    border-radius: 8px;\n                }\n                #nodeCard:hover {\n                    background-color: #1E2224;\n                }\n            '
+
+tests\ui\test_pipeline_stack_widget.py:50: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/ui/test_pipeline_stack_widget.py::test_selected_process_node_has_green_outline
+========================= 1 failed, 1 passed in 0.33s =========================
