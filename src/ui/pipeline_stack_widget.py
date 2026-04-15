@@ -564,31 +564,32 @@ class PipelineStackWidget(QFrame):
             }
 
             border_color = "#2D3336"  # default
-            if is_selected:
-                node_widget.setStyleSheet(f"""
-                    #nodeCardSelected {{
-                        background-color: transparent;
-                        border: 2.5px solid {border_color};
-                        border-radius: 8px;
-                    }}
-                """)
-            elif ntype == "input":
+            if ntype == "input":
                 border_color = "#3B82F6"  # blue for input
             elif ntype == "algorithm":
                 border_color = "#E8A317"  # orange for output
             elif ncategory in cat_colors:
                 border_color = cat_colors[ncategory][0]  # category color
 
-            node_widget.setStyleSheet(f"""
-                #nodeCard, #nodeCardSelected {{
-                    background-color: transparent;
-                    border: 1px solid {border_color};
-                    border-radius: 8px;
-                }}
-                #nodeCard:hover {{
-                    background-color: #1E2224;
-                }}
-            """)
+            if is_selected:
+                node_widget.setStyleSheet(f"""
+                    #nodeCardSelected {{
+                        background-color: rgba(0, 184, 132, 0.12);
+                        border: 4px solid #00B884;
+                        border-radius: 8px;
+                    }}
+                """)
+            else:
+                node_widget.setStyleSheet(f"""
+                    #nodeCard, #nodeCardSelected {{
+                        background-color: transparent;
+                        border: 1px solid {border_color};
+                        border-radius: 8px;
+                    }}
+                    #nodeCard:hover {{
+                        background-color: #1E2224;
+                    }}
+                """)
 
             self.nodes_inner_layout.addWidget(node_widget)
 
