@@ -32,11 +32,13 @@ export function listSteps(): string[] {
   return Array.from(registry.keys());
 }
 
+// Static imports ensure steps self-register on module load
+import './grayscale';
+import './clahe';
+import './crop';
+import './saturation';
+import './phantast';
+
 export function initializeSteps(): void {
-  // Modules self-register via side effects when imported
-  void import('./grayscale');
-  void import('./clahe');
-  void import('./crop');
-  void import('./saturation');
-  void import('./phantast');
+  // No-op: steps are already registered via static imports above
 }

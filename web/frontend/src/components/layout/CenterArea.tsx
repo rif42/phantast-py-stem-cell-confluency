@@ -8,10 +8,12 @@ import {
   Move,
 } from 'lucide-react';
 import type { ImageFile } from '../../types/ui';
+import ImageCanvas from '../canvas/ImageCanvas';
 
 interface CenterAreaProps {
   image: ImageFile | null;
-  processedImage?: any;
+  processedImageUrl?: string | null;
+  maskUrl?: string | null;
   showMask: boolean;
   onToggleMask: () => void;
   viewMode: 'original' | 'processed';
@@ -24,6 +26,8 @@ interface CenterAreaProps {
 
 export function CenterArea({
   image,
+  processedImageUrl,
+  maskUrl,
   showMask,
   onToggleMask,
   viewMode,
@@ -38,24 +42,28 @@ export function CenterArea({
       <div className="flex-1 flex items-center justify-center p-4 overflow-hidden">
         <div
           className="w-full h-full rounded-lg border flex items-center justify-center overflow-hidden"
-          style={{ backgroundColor: 'var(--bg-panel)', borderColor: 'var(--border)' }}
+          style={{
+            backgroundColor: 'var(--bg-panel)',
+            borderColor: 'var(--border)',
+          }}
         >
           {image ? (
-            <div className="relative w-full h-full flex items-center justify-center">
-              <img
-                src={image.objectUrl}
-                alt={image.name}
-                className="max-w-full max-h-full object-contain"
-                style={{ opacity: viewMode === 'original' ? 1 : 0.5 }}
-              />
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  ImageCanvas placeholder
-                </span>
-              </div>
-            </div>
+            <ImageCanvas
+              imageUrl={image.objectUrl}
+              processedUrl={processedImageUrl ?? null}
+              maskUrl={maskUrl ?? null}
+              viewMode={viewMode}
+              showMask={showMask}
+              activeTool={activeTool}
+              zoom={zoom}
+              onZoomChange={onZoomChange}
+              className="w-full h-full"
+            />
           ) : (
-            <div className="flex flex-col items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+            <div
+              className="flex flex-col items-center gap-2"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               <Maximize className="w-8 h-8 opacity-50" />
               <span className="text-sm">Open an image to begin</span>
             </div>
@@ -72,7 +80,8 @@ export function CenterArea({
             onClick={() => onViewModeChange('original')}
             className="px-2 py-1 rounded text-xs font-medium transition-colors"
             style={{
-              backgroundColor: viewMode === 'original' ? 'var(--accent)' : 'var(--bg-panel-hover)',
+              backgroundColor:
+                viewMode === 'original' ? 'var(--accent)' : 'var(--bg-panel-hover)',
               color: viewMode === 'original' ? '#fff' : 'var(--text-secondary)',
             }}
           >
@@ -82,23 +91,37 @@ export function CenterArea({
             onClick={() => onViewModeChange('processed')}
             className="px-2 py-1 rounded text-xs font-medium transition-colors"
             style={{
-              backgroundColor: viewMode === 'processed' ? 'var(--accent)' : 'var(--bg-panel-hover)',
+              backgroundColor:
+                viewMode === 'processed'
+                  ? 'var(--accent)'
+                  : 'var(--bg-panel-hover)',
               color: viewMode === 'processed' ? '#fff' : 'var(--text-secondary)',
             }}
           >
             Processed
           </button>
-          <div className="w-px h-4 mx-1" style={{ backgroundColor: 'var(--border)' }} />
+          <div
+            className="w-px h-4 mx-1"
+            style={{ backgroundColor: 'var(--border)' }}
+          />
           <button
             onClick={onToggleMask}
             className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors"
             style={{
-              backgroundColor: showMask ? 'rgba(0,184,132,0.15)' : 'var(--bg-panel-hover)',
+              backgroundColor: showMask
+                ? 'rgba(0,184,132,0.15)'
+                : 'var(--bg-panel-hover)',
               color: showMask ? 'var(--accent)' : 'var(--text-secondary)',
-              border: showMask ? '1px solid var(--accent)' : '1px solid transparent',
+              border: showMask
+                ? '1px solid var(--accent)'
+                : '1px solid transparent',
             }}
           >
-            {showMask ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+            {showMask ? (
+              <Eye className="w-3 h-3" />
+            ) : (
+              <EyeOff className="w-3 h-3" />
+            )}
             Mask
           </button>
         </div>
@@ -108,8 +131,12 @@ export function CenterArea({
             onClick={() => onToolChange('pan')}
             className="p-1.5 rounded transition-colors"
             style={{
-              backgroundColor: activeTool === 'pan' ? 'var(--bg-panel-hover)' : 'transparent',
-              color: activeTool === 'pan' ? 'var(--text-primary)' : 'var(--text-secondary)',
+              backgroundColor:
+                activeTool === 'pan' ? 'var(--bg-panel-hover)' : 'transparent',
+              color:
+                activeTool === 'pan'
+                  ? 'var(--text-primary)'
+                  : 'var(--text-secondary)',
             }}
             title="Pan"
           >
@@ -119,14 +146,23 @@ export function CenterArea({
             onClick={() => onToolChange('ruler')}
             className="p-1.5 rounded transition-colors"
             style={{
-              backgroundColor: activeTool === 'ruler' ? 'var(--bg-panel-hover)' : 'transparent',
-              color: activeTool === 'ruler' ? 'var(--text-primary)' : 'var(--text-secondary)',
+              backgroundColor:
+                activeTool === 'ruler'
+                  ? 'var(--bg-panel-hover)'
+                  : 'transparent',
+              color:
+                activeTool === 'ruler'
+                  ? 'var(--text-primary)'
+                  : 'var(--text-secondary)',
             }}
             title="Ruler"
           >
             <Ruler className="w-4 h-4" />
           </button>
-          <div className="w-px h-4 mx-1" style={{ backgroundColor: 'var(--border)' }} />
+          <div
+            className="w-px h-4 mx-1"
+            style={{ backgroundColor: 'var(--border)' }}
+          />
           <button
             onClick={() => onZoomChange(Math.max(0.1, zoom - 0.1))}
             className="p-1 rounded hover:bg-[var(--bg-panel-hover)]"
@@ -134,7 +170,10 @@ export function CenterArea({
           >
             <ZoomOut className="w-4 h-4" />
           </button>
-          <span className="text-xs w-12 text-center tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+          <span
+            className="text-xs w-12 text-center tabular-nums"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             {Math.round(zoom * 100)}%
           </span>
           <button

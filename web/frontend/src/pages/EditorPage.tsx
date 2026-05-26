@@ -3,6 +3,7 @@ import { MainLayout } from '../components/layout/MainLayout';
 import { LeftPanel } from '../components/layout/LeftPanel';
 import { CenterArea } from '../components/layout/CenterArea';
 import { RightPanel } from '../components/layout/RightPanel';
+import { PipelineProvider } from '../context/PipelineContext';
 import type { ImageFile } from '../types/ui';
 
 export function EditorPage() {
@@ -12,6 +13,8 @@ export function EditorPage() {
   const [showMask, setShowMask] = useState(false);
   const [activeTool, setActiveTool] = useState<'pan' | 'ruler'>('pan');
   const [zoom, setZoom] = useState(1);
+  const [processedImageUrl, setProcessedImageUrl] = useState<string | null>(null);
+  const [maskUrl, setMaskUrl] = useState<string | null>(null);
 
   const objectUrlsRef = useRef<Map<string, string>>(new Map());
 
@@ -59,35 +62,47 @@ export function EditorPage() {
     setActiveFileId(id);
   }, []);
 
+  const handlePipelineResult = useCallback(
+    (result: { processedUrl: string; maskUrl: string | null }) => {
+      setProcessedImageUrl(result.processedUrl);
+      setMaskUrl(result.maskUrl);
+      setViewMode('processed');
+    },
+    []
+  );
+
   return (
-    <MainLayout
-      left={
-        <LeftPanel
-          files={files}
-          activeFile={activeFileId}
-          onSelectFile={handleSelectFile}
-          onLoadFiles={handleLoadFiles}
-        />
-      }
-      center={
-        <CenterArea
-          image={activeFile}
-          showMask={showMask}
-          onToggleMask={() => setShowMask((v) => !v)}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          activeTool={activeTool}
-          onToolChange={setActiveTool}
-          zoom={zoom}
-          onZoomChange={setZoom}
-        />
-      }
-      right={
-        <RightPanel
-          image={activeFile}
-          activeNode={null}
-        />
-      }
-    />
+    <PipelineProvider activeFile={activeFile} onResult={handlePipelineResult}>
+      <MainLayout
+        left={
+          <LeftPanel
+            files={files}
+            activeFile={activeFileId}
+            onSelectFile={handleSelectFile}
+            onLoadFiles={handleLoadFiles}
+          />
+        }
+        center={
+          <CenterArea
+            image={activeFile}
+            processedImageUrl={processedImageUrl}
+            maskUrl={maskUrl}
+            showMask={showMask}
+            onToggleMask={() => setShowMask((v) => !v)}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            activeTool={activeTool}
+            onToolChange={setActiveTool}
+            zoom={zoom}
+            onZoomChange={setZoom}
+          />
+        }
+        right={
+          <RightPanel
+            image={activeFile}
+          />
+        }
+      />
+    </PipelineProvider>
   );
 }

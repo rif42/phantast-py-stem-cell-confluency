@@ -1,26 +1,44 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { FileText, GitBranch, Image as ImageIcon } from 'lucide-react';
+import { FileText, GitBranch, Image as ImageIcon, BarChart3 } from 'lucide-react';
 import type { ImageFile } from '../../types/ui';
-import type { PipelineNode } from '../../types';
+import { ParameterEditor } from '../pipeline/ParameterEditor';
+import { usePipeline } from '../../context/PipelineContext';
 
 type TabKey = 'metadata' | 'pipeline';
 
 interface RightPanelProps {
   image: ImageFile | null;
-  activeNode: PipelineNode | null;
 }
 
-export function RightPanel({ image, activeNode }: RightPanelProps) {
+export function RightPanel({ image }: RightPanelProps) {
   const [tab, setTab] = useState<TabKey>('metadata');
+  const pipeline = usePipeline();
+
+  const activeNode = pipeline.pipeline.find(
+    (n) => n.id === pipeline.activeNodeId
+  ) || null;
 
   const tabs: { key: TabKey; label: string; icon: ReactNode }[] = [
-    { key: 'metadata', label: 'Metadata', icon: <FileText className="w-3.5 h-3.5" /> },
-    { key: 'pipeline', label: 'Pipeline', icon: <GitBranch className="w-3.5 h-3.5" /> },
+    {
+      key: 'metadata',
+      label: 'Metadata',
+      icon: <FileText className="w-3.5 h-3.5" />,
+    },
+    {
+      key: 'pipeline',
+      label: 'Pipeline',
+      icon: <GitBranch className="w-3.5 h-3.5" />,
+    },
   ];
 
+  const confluency = pipeline.progress ? null : pipeline.confluency;
+
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--bg-panel)' }}>
+    <div
+      className="flex flex-col h-full"
+      style={{ backgroundColor: 'var(--bg-panel)' }}
+    >
       <div className="flex border-b" style={{ borderColor: 'var(--border)' }}>
         {tabs.map((t) => (
           <button
@@ -30,7 +48,8 @@ export function RightPanel({ image, activeNode }: RightPanelProps) {
             style={{
               color: tab === t.key ? 'var(--accent)' : 'var(--text-secondary)',
               borderColor: tab === t.key ? 'var(--accent)' : 'transparent',
-              backgroundColor: tab === t.key ? 'rgba(0,184,132,0.05)' : 'transparent',
+              backgroundColor:
+                tab === t.key ? 'rgba(0,184,132,0.05)' : 'transparent',
             }}
           >
             {t.icon}
@@ -59,7 +78,10 @@ export function RightPanel({ image, activeNode }: RightPanelProps) {
                   >
                     Filename
                   </label>
-                  <div className="text-xs break-all" style={{ color: 'var(--text-primary)' }}>
+                  <div
+                    className="text-xs break-all"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
                     {image.name}
                   </div>
                 </div>
@@ -71,7 +93,10 @@ export function RightPanel({ image, activeNode }: RightPanelProps) {
                     >
                       Width
                     </label>
-                    <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                    <div
+                      className="text-xs font-medium"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
                       {image.width}px
                     </div>
                   </div>
@@ -82,7 +107,10 @@ export function RightPanel({ image, activeNode }: RightPanelProps) {
                     >
                       Height
                     </label>
-                    <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                    <div
+                      className="text-xs font-medium"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
                       {image.height}px
                     </div>
                   </div>
@@ -93,7 +121,10 @@ export function RightPanel({ image, activeNode }: RightPanelProps) {
                     >
                       Format
                     </label>
-                    <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                    <div
+                      className="text-xs font-medium"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
                       {image.format}
                     </div>
                   </div>
@@ -104,7 +135,10 @@ export function RightPanel({ image, activeNode }: RightPanelProps) {
                     >
                       Size
                     </label>
-                    <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                    <div
+                      className="text-xs font-medium"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
                       {(image.size / 1024).toFixed(1)} KB
                     </div>
                   </div>
@@ -116,7 +150,10 @@ export function RightPanel({ image, activeNode }: RightPanelProps) {
                   >
                     Path
                   </label>
-                  <div className="text-xs break-all" style={{ color: 'var(--text-primary)' }}>
+                  <div
+                    className="text-xs break-all"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
                     {image.path}
                   </div>
                 </div>
@@ -128,23 +165,45 @@ export function RightPanel({ image, activeNode }: RightPanelProps) {
         {tab === 'pipeline' && (
           <div className="space-y-3">
             {activeNode ? (
-              <div className="space-y-2">
-                <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                  {activeNode.name}
-                </div>
-                <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  {activeNode.description}
-                </div>
-                <div
-                  className="text-[10px] uppercase tracking-wider font-medium mt-3"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  Parameters
-                </div>
-                <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  Placeholder for parameter editors
-                </div>
-              </div>
+              <>
+                <ParameterEditor
+                  node={activeNode}
+                  onChange={pipeline.updateNodeParams}
+                />
+
+                {/* Confluency result */}
+                {confluency !== null && (
+                  <div
+                    className="mt-4 p-3 rounded border"
+                    style={{
+                      borderColor: 'var(--accent)',
+                      backgroundColor: 'rgba(0,184,132,0.08)',
+                    }}
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <BarChart3
+                        className="w-4 h-4"
+                        style={{ color: 'var(--accent)' }}
+                      />
+                      <span
+                        className="text-[10px] uppercase tracking-wider font-medium"
+                        style={{ color: 'var(--accent)' }}
+                      >
+                        Confluency
+                      </span>
+                    </div>
+                    <div
+                      className="text-2xl font-bold"
+                      style={{ color: 'var(--accent)' }}
+                    >
+                      {typeof confluency === 'number'
+                        ? confluency.toFixed(2)
+                        : confluency}
+                      %
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <div
                 className="flex flex-col items-center justify-center py-8 gap-2"

@@ -137,7 +137,7 @@ function prepareForSave(processedImage: any): any {
   return work;
 }
 
-function matToDataUrl(mat: any): string {
+export function matToDataUrl(mat: any): string {
   const canvas = document.createElement('canvas');
   canvas.width = mat.cols;
   canvas.height = mat.rows;
