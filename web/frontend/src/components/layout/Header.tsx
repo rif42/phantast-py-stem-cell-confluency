@@ -1,8 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
-import { FlaskConical, HelpCircle, User } from 'lucide-react';
+import { FlaskConical, HelpCircle, User, LogOut } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 export function Header() {
   const location = useLocation();
+  const { user, logout } = useAuth();
   const tabs = [
     { path: '/', label: 'Editor' },
     { path: '/results', label: 'Results' },
@@ -48,12 +50,31 @@ export function Header() {
         >
           <HelpCircle className="w-4 h-4" />
         </button>
-        <div
-          className="w-7 h-7 rounded-full flex items-center justify-center"
-          style={{ backgroundColor: 'var(--bg-panel-hover)' }}
-        >
-          <User className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
-        </div>
+
+        {user ? (
+          <div className="flex items-center gap-2">
+            <span className="text-xs hidden sm:inline" style={{ color: 'var(--text-secondary)' }}>
+              {user.email}
+            </span>
+            <button
+              onClick={logout}
+              className="p-1.5 rounded-md hover:bg-[var(--bg-panel-hover)] transition-colors"
+              style={{ color: 'var(--text-secondary)' }}
+              title="Sign out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <Link
+            to="/login"
+            className="flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors hover:bg-[var(--bg-panel-hover)]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <User className="w-4 h-4" />
+            Sign In
+          </Link>
+        )}
       </div>
     </header>
   );
