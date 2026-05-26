@@ -7,3 +7,8 @@ __pycache__/
 .env
 /worker/node_modules
 .slim/deepwork/
+/web/backend/venv/
+/web/backend/phantom.db
+/web/frontend/node_modules/
+/web/frontend/dist/
+/web/frontend/.vite/
