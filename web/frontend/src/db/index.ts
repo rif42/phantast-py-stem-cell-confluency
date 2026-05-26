@@ -12,6 +12,7 @@ export interface ResultRecord {
   id: string;
   imageName: string;
   confluency: number;
+  metadata?: Record<string, unknown>;
   createdAt: Date;
 }
 

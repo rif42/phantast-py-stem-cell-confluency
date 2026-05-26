@@ -6,6 +6,7 @@ import { EditorPage } from './pages/EditorPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { LoginPage } from './pages/LoginPage';
+import { BatchProvider } from './context/BatchContext';
 
 function Spinner() {
   return (
@@ -45,20 +46,22 @@ function App() {
   }
 
   return (
-    <BrowserRouter>
-      <div
-        className="flex flex-col h-screen"
-        style={{ backgroundColor: 'var(--bg-primary)' }}
-      >
-        <Header />
-        <Routes>
-          <Route path="/" element={<EditorPage />} />
-          <Route path="/results" element={<ResultsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/login" element={<LoginPage />} />
-        </Routes>
-      </div>
-    </BrowserRouter>
+    <BatchProvider>
+      <BrowserRouter>
+        <div
+          className="flex flex-col h-screen"
+          style={{ backgroundColor: 'var(--bg-primary)' }}
+        >
+          <Header />
+          <Routes>
+            <Route path="/" element={<EditorPage />} />
+            <Route path="/results" element={<ResultsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/login" element={<LoginPage />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </BatchProvider>
   );
 }
 
