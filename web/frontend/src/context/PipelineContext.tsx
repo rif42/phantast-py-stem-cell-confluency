@@ -102,16 +102,17 @@ export function PipelineProvider({
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    initializeSteps();
-
-    db.presets
-      .get('default')
-      .then((preset) => {
-        if (preset && preset.nodes.length > 0) {
-          setPipeline(preset.nodes);
-        }
-      })
-      .catch(() => {});
+    
+    initializeSteps().then(() => {
+      db.presets
+        .get('default')
+        .then((preset) => {
+          if (preset && preset.nodes.length > 0) {
+            setPipeline(preset.nodes);
+          }
+        })
+        .catch(() => {});
+    });
   }, []);
 
   useEffect(() => {

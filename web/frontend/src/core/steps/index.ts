@@ -32,13 +32,15 @@ export function listSteps(): string[] {
   return Array.from(registry.keys());
 }
 
-// Static imports ensure steps self-register on module load
-import './grayscale';
-import './clahe';
-import './crop';
-import './saturation';
-import './phantast';
+export function clearRegistry(): void {
+  registry.clear();
+}
 
-export function initializeSteps(): void {
-  // No-op: steps are already registered via static imports above
+// Dynamic imports avoid circular dependency TDZ issues
+export async function initializeSteps(): Promise<void> {
+  await import('./grayscale');
+  await import('./clahe');
+  await import('./crop');
+  await import('./saturation');
+  await import('./phantast');
 }
