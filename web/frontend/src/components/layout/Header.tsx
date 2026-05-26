@@ -53,17 +53,25 @@ export function Header() {
 
         {user ? (
           <div className="flex items-center gap-2">
-            <span className="text-xs hidden sm:inline" style={{ color: 'var(--text-secondary)' }}>
-              {user.email}
-            </span>
-            <button
-              onClick={logout}
-              className="p-1.5 rounded-md hover:bg-[var(--bg-panel-hover)] transition-colors"
-              style={{ color: 'var(--text-secondary)' }}
-              title="Sign out"
+            <span 
+              className="text-xs hidden sm:inline px-2 py-0.5 rounded-full" 
+              style={{ 
+                color: user.id === 0 ? 'var(--accent)' : 'var(--text-secondary)',
+                backgroundColor: user.id === 0 ? 'rgba(0,184,132,0.1)' : 'transparent',
+              }}
             >
-              <LogOut className="w-4 h-4" />
-            </button>
+              {user.id === 0 ? 'Guest' : user.email}
+            </span>
+            {user.id !== 0 && (
+              <button
+                onClick={logout}
+                className="p-1.5 rounded-md hover:bg-[var(--bg-panel-hover)] transition-colors"
+                style={{ color: 'var(--text-secondary)' }}
+                title="Sign out"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
           </div>
         ) : (
           <Link
