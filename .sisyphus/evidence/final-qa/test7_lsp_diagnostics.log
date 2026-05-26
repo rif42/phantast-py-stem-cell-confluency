@@ -1,9 +1,0 @@
-LSP Diagnostics Results:
-
-File: src/core/license_check.py
-Status: ✅ No diagnostics found
-
-File: src/main.py
-Status: ✅ No diagnostics found
-
-No errors, warnings, hints, or information messages detected.
