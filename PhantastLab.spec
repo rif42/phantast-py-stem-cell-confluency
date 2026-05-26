@@ -1,37 +1,18 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""
-Optimized PyInstaller spec for smaller executable.
-"""
 
-from PyInstaller.building.build_main import Analysis, PYZ, EXE
 
 a = Analysis(
     ['src\\main.py'],
     pathex=[],
     binaries=[],
     datas=[('phantast_confluency_corrected.py', '.')],
-    hiddenimports=[
-        'src.services.hw_fingerprint',
-        'src.services.startup_validator', 
-        'src.services.state_manager',
-        'src.services.auth_signature',
-        'src.services.encoding_utils',
-        'machineid',
-    ],
+    hiddenimports=[],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[
-        'matplotlib', 'tkinter', 'PySide6', 'PySide6-Essentials', 'shiboken6',
-        'torch', 'tensorflow', 'pandas', 'sklearn',
-        'IPython', 'jupyter', 'notebook', 'spyder',
-        'pytest', 'unittest', 'doctest', 'pydoc',
-        'sphinx', 'docutils',
-        'sqlalchemy', 'requests_toolbelt', 'urllib3.contrib',
-        'xmlrpc', 'pkg_resources', 'setuptools', '_pytest',
-    ],
-    noarchive=True,
-    optimize=2,
+    excludes=['matplotlib', 'tkinter', 'torch', 'tensorflow', 'pandas', 'PySide6', 'PySide2'],
+    noarchive=False,
+    optimize=0,
 )
 pyz = PYZ(a.pure)
 
@@ -44,9 +25,9 @@ exe = EXE(
     name='PhantastLab',
     debug=False,
     bootloader_ignore_signals=False,
-    strip=True,
+    strip=False,
     upx=True,
-    upx_exclude=['vcruntime140.dll'],
+    upx_exclude=[],
     runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,

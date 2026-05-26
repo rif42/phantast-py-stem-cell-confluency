@@ -1,0 +1,222 @@
+{
+  "D:\\work\\phantastlab\\src\\main.py": {
+    "mtime": 1775633202.915918,
+    "ast_hash": "815e5ceea2f6f885b363882c41820682",
+    "semantic_hash": "815e5ceea2f6f885b363882c41820682"
+  },
+  "D:\\work\\phantastlab\\src\\__init__.py": {
+    "mtime": 1775633202.9094696,
+    "ast_hash": "63ace2da188f89dd011e7ccf176603b3",
+    "semantic_hash": "63ace2da188f89dd011e7ccf176603b3"
+  },
+  "D:\\work\\phantastlab\\src\\controllers\\image_controller.py": {
+    "mtime": 1775633202.9094696,
+    "ast_hash": "8d8dc84531ba5358c1791754a298347c",
+    "semantic_hash": "8d8dc84531ba5358c1791754a298347c"
+  },
+  "D:\\work\\phantastlab\\src\\controllers\\pipeline_controller.py": {
+    "mtime": 1775633202.9094696,
+    "ast_hash": "5c0e285a8fd3e342494625f0ad5dd3be",
+    "semantic_hash": "5c0e285a8fd3e342494625f0ad5dd3be"
+  },
+  "D:\\work\\phantastlab\\src\\controllers\\__init__.py": {
+    "mtime": 1772605428.8094609,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "D:\\work\\phantastlab\\src\\core\\license_check.py": {
+    "mtime": 1775808332.884925,
+    "ast_hash": "27c835785657c9c26b70db3336424331",
+    "semantic_hash": "27c835785657c9c26b70db3336424331"
+  },
+  "D:\\work\\phantastlab\\src\\core\\pipeline_worker.py": {
+    "mtime": 1775733906.7329037,
+    "ast_hash": "f7ec131b52890e3c58c902f18ad74fa8",
+    "semantic_hash": "f7ec131b52890e3c58c902f18ad74fa8"
+  },
+  "D:\\work\\phantastlab\\src\\core\\__init__.py": {
+    "mtime": 1775633202.9094696,
+    "ast_hash": "87b51e861e2858246287d7fcc39172db",
+    "semantic_hash": "87b51e861e2858246287d7fcc39172db"
+  },
+  "D:\\work\\phantastlab\\src\\core\\steps\\clahe_step.py": {
+    "mtime": 1775633202.9094696,
+    "ast_hash": "0604217ab0071be390f9bddbecebcf14",
+    "semantic_hash": "0604217ab0071be390f9bddbecebcf14"
+  },
+  "D:\\work\\phantastlab\\src\\core\\steps\\crop_step.py": {
+    "mtime": 1775796743.963231,
+    "ast_hash": "4bec7e0b45e2afb4b26af111f9ca4824",
+    "semantic_hash": "4bec7e0b45e2afb4b26af111f9ca4824"
+  },
+  "D:\\work\\phantastlab\\src\\core\\steps\\grayscale_step.py": {
+    "mtime": 1775633202.915918,
+    "ast_hash": "899b1d70182933e0b301004be8431f01",
+    "semantic_hash": "899b1d70182933e0b301004be8431f01"
+  },
+  "D:\\work\\phantastlab\\src\\core\\steps\\phantast_step.py": {
+    "mtime": 1775633202.915918,
+    "ast_hash": "703172e2d67bacf8789004b44850e906",
+    "semantic_hash": "703172e2d67bacf8789004b44850e906"
+  },
+  "D:\\work\\phantastlab\\src\\core\\steps\\saturation_step.py": {
+    "mtime": 1775633202.915918,
+    "ast_hash": "647a71adead5dc5fd56b75c088c8ecc5",
+    "semantic_hash": "647a71adead5dc5fd56b75c088c8ecc5"
+  },
+  "D:\\work\\phantastlab\\src\\core\\steps\\__init__.py": {
+    "mtime": 1775633202.9094696,
+    "ast_hash": "bc375aac757eab2a4ac2de6ed70ce217",
+    "semantic_hash": "bc375aac757eab2a4ac2de6ed70ce217"
+  },
+  "D:\\work\\phantastlab\\src\\models\\image_model.py": {
+    "mtime": 1772699619.4510245,
+    "ast_hash": "4f5d2f06c25d90e2a5265eca2119bc75",
+    "semantic_hash": "4f5d2f06c25d90e2a5265eca2119bc75"
+  },
+  "D:\\work\\phantastlab\\src\\models\\pipeline_model.py": {
+    "mtime": 1772699619.4510245,
+    "ast_hash": "656d0a23509aaba565f10904dd7206d2",
+    "semantic_hash": "656d0a23509aaba565f10904dd7206d2"
+  },
+  "D:\\work\\phantastlab\\src\\models\\settings_interface.py": {
+    "mtime": 1775633202.915918,
+    "ast_hash": "b684063a980f0d18918341d491207c18",
+    "semantic_hash": "b684063a980f0d18918341d491207c18"
+  },
+  "D:\\work\\phantastlab\\src\\models\\__init__.py": {
+    "mtime": 1772605428.8094609,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "D:\\work\\phantastlab\\src\\services\\auth_signature.py": {
+    "mtime": 1775704466.00749,
+    "ast_hash": "beb4f0ada9098577d6f1bfa33699be18",
+    "semantic_hash": "beb4f0ada9098577d6f1bfa33699be18"
+  },
+  "D:\\work\\phantastlab\\src\\services\\batch_service.py": {
+    "mtime": 1775633202.9178278,
+    "ast_hash": "d977505a80ddfb922d156eb9530fbc3b",
+    "semantic_hash": "d977505a80ddfb922d156eb9530fbc3b"
+  },
+  "D:\\work\\phantastlab\\src\\services\\encoding_utils.py": {
+    "mtime": 1775704494.004747,
+    "ast_hash": "62d0b53bd56f3657faf1cf19689ea68e",
+    "semantic_hash": "62d0b53bd56f3657faf1cf19689ea68e"
+  },
+  "D:\\work\\phantastlab\\src\\services\\hw_fingerprint.py": {
+    "mtime": 1775633202.9178278,
+    "ast_hash": "1839effe31e7a08feafaca7932d789dc",
+    "semantic_hash": "1839effe31e7a08feafaca7932d789dc"
+  },
+  "D:\\work\\phantastlab\\src\\services\\image_service.py": {
+    "mtime": 1775722434.1070366,
+    "ast_hash": "faa51b033c34d3df035de34526c52dfc",
+    "semantic_hash": "faa51b033c34d3df035de34526c52dfc"
+  },
+  "D:\\work\\phantastlab\\src\\services\\measurement_service.py": {
+    "mtime": 1776154387.9798553,
+    "ast_hash": "6d0dee6eae7cc693c4aab319bbf2f912",
+    "semantic_hash": "6d0dee6eae7cc693c4aab319bbf2f912"
+  },
+  "D:\\work\\phantastlab\\src\\services\\pipeline_service.py": {
+    "mtime": 1775633202.9178278,
+    "ast_hash": "236e6ae97991a8f7aa33bdb5d13f6426",
+    "semantic_hash": "236e6ae97991a8f7aa33bdb5d13f6426"
+  },
+  "D:\\work\\phantastlab\\src\\services\\settings_service.py": {
+    "mtime": 1775633202.9188335,
+    "ast_hash": "2a7e4de10af555f6eae770c10cd760f3",
+    "semantic_hash": "2a7e4de10af555f6eae770c10cd760f3"
+  },
+  "D:\\work\\phantastlab\\src\\services\\startup_validator.py": {
+    "mtime": 1775810399.4257126,
+    "ast_hash": "54290ef9249bf56bd4deab10bd882b80",
+    "semantic_hash": "54290ef9249bf56bd4deab10bd882b80"
+  },
+  "D:\\work\\phantastlab\\src\\services\\state_manager.py": {
+    "mtime": 1775704419.177425,
+    "ast_hash": "9ff32cfb26969fa56a606d14d0b2e8fb",
+    "semantic_hash": "9ff32cfb26969fa56a606d14d0b2e8fb"
+  },
+  "D:\\work\\phantastlab\\src\\services\\__init__.py": {
+    "mtime": 1776154710.4498062,
+    "ast_hash": "824adcf3c34627e9368ccd4a4dc3476d",
+    "semantic_hash": "824adcf3c34627e9368ccd4a4dc3476d"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\batch_execution_view.py": {
+    "mtime": 1772699619.451555,
+    "ast_hash": "fc96e4f677e177c0615064d9b2512ed9",
+    "semantic_hash": "fc96e4f677e177c0615064d9b2512ed9"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\comparison_controls.py": {
+    "mtime": 1775804121.3851588,
+    "ast_hash": "af82d33304d81dc4cde7d2f91d2007e3",
+    "semantic_hash": "af82d33304d81dc4cde7d2f91d2007e3"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\crop_overlay.py": {
+    "mtime": 1775803004.2140381,
+    "ast_hash": "829300458584797f6c1515d7474ac1ee",
+    "semantic_hash": "829300458584797f6c1515d7474ac1ee"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\image_canvas.py": {
+    "mtime": 1776219039.7155917,
+    "ast_hash": "eac6f7f6661b2e0b85ba4740f2c12a4c",
+    "semantic_hash": "eac6f7f6661b2e0b85ba4740f2c12a4c"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\image_navigation.py": {
+    "mtime": 1775633202.9191475,
+    "ast_hash": "e555ff6df48e0ff2969956f550cf9bfe",
+    "semantic_hash": "e555ff6df48e0ff2969956f550cf9bfe"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\main_window.py": {
+    "mtime": 1776220570.5570138,
+    "ast_hash": "f561640f88428d1267375ea25c236661",
+    "semantic_hash": "f561640f88428d1267375ea25c236661"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\navigation.py": {
+    "mtime": 1772605428.8114805,
+    "ast_hash": "338e31fe4bdb09f28d86add2f5319f5d",
+    "semantic_hash": "338e31fe4bdb09f28d86add2f5319f5d"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\notification_manager.py": {
+    "mtime": 1775633202.9191475,
+    "ast_hash": "23d00ad694e6da05a4e045b780d12a91",
+    "semantic_hash": "23d00ad694e6da05a4e045b780d12a91"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\pipeline_stack_widget.py": {
+    "mtime": 1776224946.1833057,
+    "ast_hash": "0a4ccf4c91dd261fbec1b454a2b63b45",
+    "semantic_hash": "0a4ccf4c91dd261fbec1b454a2b63b45"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\pipeline_view.py": {
+    "mtime": 1775807981.6051967,
+    "ast_hash": "11692cb20b61f92b8a2c5dd6ccddd953",
+    "semantic_hash": "11692cb20b61f92b8a2c5dd6ccddd953"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\progress_overlay.py": {
+    "mtime": 1775633202.9220335,
+    "ast_hash": "420d2a9f2bc16844622f30df911b30c5",
+    "semantic_hash": "420d2a9f2bc16844622f30df911b30c5"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\ruler_overlay.py": {
+    "mtime": 1776155094.153656,
+    "ast_hash": "38f965b14efae668e90388256a2757d0",
+    "semantic_hash": "38f965b14efae668e90388256a2757d0"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\styles.py": {
+    "mtime": 1775633202.9220335,
+    "ast_hash": "2bcb820ec4d5437e520edcce28ee8218",
+    "semantic_hash": "2bcb820ec4d5437e520edcce28ee8218"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\unified_right_panel.py": {
+    "mtime": 1775633202.9220335,
+    "ast_hash": "371b636b27a34c574a57eb94be077de7",
+    "semantic_hash": "371b636b27a34c574a57eb94be077de7"
+  },
+  "D:\\work\\phantastlab\\src\\ui\\__init__.py": {
+    "mtime": 1772605428.8094609,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  }
+}
