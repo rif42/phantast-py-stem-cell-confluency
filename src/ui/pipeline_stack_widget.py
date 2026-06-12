@@ -309,6 +309,9 @@ class PipelineStackWidget(QFrame):
 
     def _load_available_nodes(self):
         """Load available processing nodes from step registry."""
+        import logging
+
+        logger = logging.getLogger(__name__)
         try:
             from src.core.steps import STEP_REGISTRY
 
@@ -336,8 +339,13 @@ class PipelineStackWidget(QFrame):
                 }
                 self.available_nodes.append(node_info)
                 self._type_to_category[step_name] = step_meta.category
-        except Exception:
+            logger.info(
+                f"Loaded {len(self.available_nodes)} nodes from STEP_REGISTRY: "
+                f"{[n['type'] for n in self.available_nodes]}"
+            )
+        except Exception as e:
             # Fallback if registry not available
+            logger.warning(f"Failed to load available nodes from STEP_REGISTRY: {e}")
             self.available_nodes = []
             self._type_to_category = {}
 

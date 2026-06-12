@@ -179,10 +179,24 @@ def clear_registry():
 
 
 # Auto-import steps to register them in STEP_REGISTRY
-try:
-    from . import clahe_step, grayscale_step, crop_step, phantast_step, saturation_step
-except ImportError:
-    pass  # Steps may not be available in all environments
+# Import each step individually so a failure in one doesn't prevent others from loading
+import logging
+
+logger = logging.getLogger(__name__)
+
+_step_modules = [
+    "clahe_step",
+    "grayscale_step",
+    "crop_step",
+    "phantast_step",
+    "saturation_step",
+]
+
+for _step_module in _step_modules:
+    try:
+        __import__(f"src.core.steps.{_step_module}", fromlist=[_step_module])
+    except Exception as e:
+        logger.warning(f"Failed to import step module {_step_module}: {e}")
 
 # Export symbols
 __all__ = [

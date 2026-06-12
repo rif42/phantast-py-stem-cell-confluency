@@ -269,7 +269,12 @@ class MainWindow(QMainWindow):
                     ],
                 }
                 self.available_nodes.append(node_info)
-        except Exception:
+            logger.info(
+                f"MainWindow loaded {len(self.available_nodes)} nodes: "
+                f"{[n['type'] for n in self.available_nodes]}"
+            )
+        except Exception as e:
+            logger.warning(f"Failed to load available nodes in MainWindow: {e}")
             self.available_nodes = []
 
     def setup_ui_components(self):
@@ -625,6 +630,7 @@ class MainWindow(QMainWindow):
             active_folder_node.enabled = True
             active_folder_node.parameters = {"folder_path": absolute_folder_path}
             self.pipeline_controller.pipeline_changed.emit()
+            self._ensure_phantast_node()
         else:
             node = PipelineNode(
                 id=str(uuid.uuid4()),
@@ -637,10 +643,58 @@ class MainWindow(QMainWindow):
                 parameters={"folder_path": absolute_folder_path},
             )
             self.pipeline_controller.add_node(node)
+            self._ensure_phantast_node()
 
         # Update the pipeline stack view
         self._refresh_pipeline_view()
         self._update_run_button_state()
+
+    def _ensure_phantast_node(self):
+        """Auto-append a PHANTAST node if none exists in the pipeline.
+
+        Loads saved parameters from settings_interface. If the PHANTAST step
+        is not registered in STEP_REGISTRY, skips silently.
+        """
+        # Idempotent check: only add if no phantast node exists
+        has_phantast = any(
+            str(node.type).lower() == "phantast"
+            for node in self.pipeline_controller.pipeline.nodes
+        )
+        if has_phantast:
+            return
+
+        # Defensive check: step must be registered
+        try:
+            from src.core.steps import STEP_REGISTRY
+
+            step_meta = STEP_REGISTRY.get("phantast")
+        except Exception:
+            step_meta = None
+
+        if step_meta is None:
+            logger.warning("PHANTAST step not found in STEP_REGISTRY; skipping auto-append")
+            return
+
+        # Load saved parameters (fallback to empty dict -> step defaults)
+        import uuid
+
+        saved_params = {}
+        try:
+            saved_params = get_node_parameters("phantast")
+        except Exception:
+            pass  # Fall back to empty parameters
+
+        node = PipelineNode(
+            id=str(uuid.uuid4()),
+            type="phantast",
+            name=step_meta.name.replace("_", " ").title(),
+            description=step_meta.description,
+            icon=step_meta.icon,
+            status="idle",
+            enabled=True,
+            parameters=saved_params.copy(),
+        )
+        self.pipeline_controller.add_node(node)
 
     def toggle_pan_mode(self, checked):
         """Toggle canvas pan mode."""
@@ -762,6 +816,7 @@ class MainWindow(QMainWindow):
             parameters={"file_path": file_path},
         )
         self.pipeline_controller.add_node(node)
+        self._ensure_phantast_node()
 
         # Update the pipeline stack view
         self._refresh_pipeline_view()
