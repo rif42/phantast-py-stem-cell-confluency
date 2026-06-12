@@ -4,9 +4,20 @@ import sys
 import os
 import tempfile
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from unittest.mock import patch, MagicMock
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _cleanup_pyqt6_mock():
+    """Remove module-level PyQt6 mocks after this module to protect UI tests."""
+    yield
+    for key in list(sys.modules.keys()):
+        if key == "PyQt6" or key.startswith("PyQt6."):
+            del sys.modules[key]
 
 
 # Mock PyQt6 before importing the module

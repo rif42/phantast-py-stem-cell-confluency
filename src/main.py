@@ -10,7 +10,8 @@ from src.ui.styles import Styles
 from src.services import initialize_settings_interface
 from src.services.startup_validator import is_session_active
 from src.core.license_check import LicenseGuard
-from src.ui.notification_manager import initialize_notifications
+from src.core.steps import get_step_import_failures
+from src.ui.notification_manager import initialize_notifications, show_warning
 
 
 def main():
@@ -44,6 +45,14 @@ def main():
 
     # Initialize notifications after window is shown
     initialize_notifications(window)
+
+    # Surface any step-import failures that occurred before the UI was ready.
+    failures = get_step_import_failures()
+    if failures:
+        show_warning(
+            "Some pipeline steps could not be loaded:\n" + "\n".join(failures),
+            duration_ms=8000,
+        )
 
     sys.exit(app.exec())
 

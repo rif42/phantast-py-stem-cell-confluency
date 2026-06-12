@@ -409,6 +409,7 @@ class PipelineStackWidget(QFrame):
 
         # Menu for Add Button — categorized with color-coded sections
         self.add_menu = QMenu(self)
+        self.add_menu.setMinimumWidth(220)
 
         # Category configuration: display name → color
         category_config = {
@@ -435,8 +436,10 @@ class PipelineStackWidget(QFrame):
                 self.add_menu.addSeparator()
             first_section = False
 
-            # Add category header using QWidgetAction for full color control
-            header_widget = QLabel(f"  {display_name}", parent=self)
+            # Add category header using QWidgetAction for full color control.
+            # Parent the header to the menu itself and expand it so the menu
+            # lays out every section reliably (including the second category).
+            header_widget = QLabel(f"  {display_name}", parent=self.add_menu)
             header_widget.setStyleSheet(f"""
                 color: {color};
                 font-size: 10px;
@@ -445,8 +448,13 @@ class PipelineStackWidget(QFrame):
                 padding: 10px 12px 4px 12px;
                 background: transparent;
             """)
-            header_action = QWidgetAction(self)
+            header_widget.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+            )
+            header_widget.setMinimumHeight(20)
+            header_action = QWidgetAction(self.add_menu)
             header_action.setDefaultWidget(header_widget)
+            header_action.setEnabled(False)
             self.add_menu.addAction(header_action)
 
             # Add step items under this category

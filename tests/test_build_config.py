@@ -61,6 +61,46 @@ class TestPhantastLabSpec:
         for imp in expected_imports:
             assert imp in content, f"Hidden import {imp} should be preserved"
 
+    def test_spec_does_not_list_builtin_step_hiddenimports(self):
+        """Built-in step modules are now statically imported; hiddenimports are not required."""
+        spec_path = os.path.join(PROJECT_ROOT, 'PhantastLab.spec')
+        with open(spec_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        builtin_step_imports = [
+            'src.core.steps.phantast_step',
+            'src.core.steps.saturation_step',
+            'src.core.steps.clahe_step',
+            'src.core.steps.grayscale_step',
+            'src.core.steps.crop_step',
+        ]
+        for imp in builtin_step_imports:
+            assert imp not in content, (
+                f"Built-in step {imp} should not appear in hiddenimports; "
+                "it is statically imported from src.core.steps.__init__"
+            )
+
+    def test_spec_collects_skimage_measure_submodules(self):
+        spec_path = os.path.join(PROJECT_ROOT, 'PhantastLab.spec')
+        with open(spec_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        assert "collect_submodules('skimage.measure'" in content, (
+            "Spec should explicitly collect skimage.measure submodules for the PHANTAST step"
+        )
+        assert ".tests' not in name" in content, (
+            "Spec should exclude test submodules to avoid pulling unittest into the bundle"
+        )
+
+    def test_spec_collects_scipy_ndimage_submodules(self):
+        spec_path = os.path.join(PROJECT_ROOT, 'PhantastLab.spec')
+        with open(spec_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        assert "collect_submodules('scipy.ndimage'" in content, (
+            "Spec should explicitly collect scipy.ndimage submodules for the PHANTAST step"
+        )
+
     def test_spec_preserves_existing_excludes(self):
         spec_path = os.path.join(PROJECT_ROOT, 'PhantastLab.spec')
         with open(spec_path, 'r', encoding='utf-8') as f:
@@ -76,7 +116,6 @@ class TestPhantastLabSpec:
             'sklearn',
             'IPython',
             'pytest',
-            'unittest',
         ]
         for exc in expected_excludes:
             assert exc in content, f"Exclude {exc} should be preserved"
@@ -201,6 +240,77 @@ class TestRequirementsBuildTxt:
         assert 'requests' in content, (
             "requirements_build.txt must include requests (used by license_check.py)"
         )
+
+
+class TestStepRegistryBootstrap:
+    """Test that the step registry uses static built-in imports."""
+
+    def test_step_registry_uses_static_built_in_imports(self):
+        init_path = os.path.join(PROJECT_ROOT, 'src', 'core', 'steps', '__init__.py')
+        with open(init_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        expected_imports = [
+            'from . import clahe_step',
+            'from . import grayscale_step',
+            'from . import crop_step',
+            'from . import phantast_step',
+            'from . import saturation_step',
+        ]
+        for imp in expected_imports:
+            assert imp in content, (
+                f"Step registry should statically import built-in step module: {imp}"
+            )
+
+    def test_step_registry_does_not_use_importlib_for_built_ins(self):
+        init_path = os.path.join(PROJECT_ROOT, 'src', 'core', 'steps', '__init__.py')
+        with open(init_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        assert 'importlib' not in content, (
+            "Step registry should not use importlib for built-in step discovery; "
+            "built-ins must be statically imported so PyInstaller can trace them"
+        )
+        assert 'importlib.import_module' not in content, (
+            "Step registry should not dynamically import built-in step modules"
+        )
+
+    def test_step_registry_warns_on_failed_step_import(self):
+        init_path = os.path.join(PROJECT_ROOT, 'src', 'core', 'steps', '__init__.py')
+        with open(init_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        assert 'warnings.warn' in content, (
+            "Step registry should warn when a step fails to import instead of failing silently"
+        )
+        assert 'Failed to import pipeline step module' in content, (
+            "Step registry warning should identify the failed step module"
+        )
+
+    def test_step_registry_lists_builtin_steps(self):
+        init_path = os.path.join(PROJECT_ROOT, 'src', 'core', 'steps', '__init__.py')
+        with open(init_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        assert '_STEP_MODULES' in content, (
+            "Step registry should maintain an explicit list of built-in step modules"
+        )
+        for step in ['clahe_step', 'grayscale_step', 'crop_step', 'phantast_step', 'saturation_step']:
+            assert step in content, f"Built-in step {step} should be listed"
+
+    def test_all_builtin_steps_are_registered(self):
+        """Runtime check that importing src.core.steps registers all built-in steps."""
+        sys.path.insert(0, PROJECT_ROOT)
+        try:
+            # Importing the package triggers step registration.
+            from src.core.steps import list_steps
+
+            expected_steps = {'clahe', 'grayscale', 'crop', 'phantast', 'saturation'}
+            registered = set(list_steps())
+            missing = expected_steps - registered
+            assert not missing, f"Missing built-in steps in registry: {missing}"
+        finally:
+            sys.path.remove(PROJECT_ROOT)
 
 
 class TestVcRuntimeAvailability:

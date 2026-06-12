@@ -7,6 +7,7 @@ Explicitly bundles VC runtime DLLs for clean Windows deployment.
 import os
 import sys
 from PyInstaller.building.build_main import Analysis, PYZ, EXE
+from PyInstaller.utils.hooks import collect_submodules
 
 
 def collect_vc_runtime_dlls():
@@ -62,7 +63,9 @@ a = Analysis(
         'src.services.auth_signature',
         'src.services.encoding_utils',
         'machineid',
-    ],
+    ]
+    + collect_submodules('skimage.measure', filter=lambda name: '.tests' not in name)
+    + collect_submodules('scipy.ndimage', filter=lambda name: '.tests' not in name),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -70,8 +73,7 @@ a = Analysis(
         'matplotlib', 'tkinter', 'PySide6', 'PySide6-Essentials', 'shiboken6',
         'torch', 'tensorflow', 'pandas', 'sklearn',
         'IPython', 'jupyter', 'notebook', 'spyder',
-        'pytest', 'unittest', 'doctest', 'pydoc',
-        'sphinx', 'docutils',
+        'pytest', 'sphinx', 'docutils',
         'sqlalchemy', 'requests_toolbelt', 'urllib3.contrib',
         'xmlrpc', 'pkg_resources', 'setuptools', '_pytest',
     ],

@@ -4,8 +4,10 @@ This module provides a decorator-based registration system for image processing 
 Each step can be registered and later discovered by the pipeline system.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Union, overload
+import warnings
+
 import numpy as np
 
 
@@ -57,6 +59,10 @@ class StepMetadata:
 
 # Global registry of processing steps
 STEP_REGISTRY: Dict[str, StepMetadata] = {}
+
+# Accumulated import-failure messages for built-in step modules.
+# Populated at package import time; surfaced in-app via notification.
+STEP_IMPORT_FAILURES: List[str] = []
 
 
 @overload
@@ -178,11 +184,57 @@ def clear_registry():
     STEP_REGISTRY.clear()
 
 
-# Auto-import steps to register them in STEP_REGISTRY
+# Statically import built-in step modules so PyInstaller can trace them.
+# Each module is imported independently so one failing step does not hide the others.
 try:
-    from . import clahe_step, grayscale_step, crop_step, phantast_step, saturation_step
-except ImportError:
-    pass  # Steps may not be available in all environments
+    from . import clahe_step  # noqa: F401
+except ImportError as exc:
+    message = f"Failed to import pipeline step module 'clahe_step': {exc}"
+    STEP_IMPORT_FAILURES.append(message)
+    warnings.warn(message, RuntimeWarning, stacklevel=2)
+
+try:
+    from . import grayscale_step  # noqa: F401
+except ImportError as exc:
+    message = f"Failed to import pipeline step module 'grayscale_step': {exc}"
+    STEP_IMPORT_FAILURES.append(message)
+    warnings.warn(message, RuntimeWarning, stacklevel=2)
+
+try:
+    from . import crop_step  # noqa: F401
+except ImportError as exc:
+    message = f"Failed to import pipeline step module 'crop_step': {exc}"
+    STEP_IMPORT_FAILURES.append(message)
+    warnings.warn(message, RuntimeWarning, stacklevel=2)
+
+try:
+    from . import phantast_step  # noqa: F401
+except ImportError as exc:
+    message = f"Failed to import pipeline step module 'phantast_step': {exc}"
+    STEP_IMPORT_FAILURES.append(message)
+    warnings.warn(message, RuntimeWarning, stacklevel=2)
+
+try:
+    from . import saturation_step  # noqa: F401
+except ImportError as exc:
+    message = f"Failed to import pipeline step module 'saturation_step': {exc}"
+    STEP_IMPORT_FAILURES.append(message)
+    warnings.warn(message, RuntimeWarning, stacklevel=2)
+
+def get_step_import_failures() -> List[str]:
+    """Return a snapshot of accumulated step import failure messages."""
+    return list(STEP_IMPORT_FAILURES)
+
+
+# Deprecated: keep for any tests/code that still references the explicit list.
+_STEP_MODULES = [
+    "clahe_step",
+    "grayscale_step",
+    "crop_step",
+    "phantast_step",
+    "saturation_step",
+]
+
 
 # Export symbols
 __all__ = [
@@ -193,4 +245,5 @@ __all__ = [
     "get_step",
     "list_steps",
     "clear_registry",
+    "get_step_import_failures",
 ]

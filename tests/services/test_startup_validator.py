@@ -6,6 +6,8 @@ import json
 import time
 from unittest.mock import patch, MagicMock
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 # Mock PyQt6 before any startup_validator imports
@@ -14,6 +16,15 @@ mock_pyqt6 = MagicMock()
 mock_pyqt6.QtCore.QSettings = MagicMock(return_value=mock_qsettings)
 sys.modules["PyQt6"] = MagicMock()
 sys.modules["PyQt6.QtCore"] = mock_pyqt6.QtCore
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _cleanup_pyqt6_mock():
+    """Remove module-level PyQt6 mocks after this module to protect UI tests."""
+    yield
+    for key in list(sys.modules.keys()):
+        if key == "PyQt6" or key.startswith("PyQt6."):
+            del sys.modules[key]
 
 from src.services.startup_validator import is_session_active, _verify_server_response
 from src.services.auth_signature import sign_payload
