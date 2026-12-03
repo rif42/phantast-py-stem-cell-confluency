@@ -20,8 +20,7 @@ li{margin:.3rem 0}
 </head>
 <body>
 <h1>PhantastLab — CLAHE + PHANTAST demo</h1>
-<p class="lede"><strong>PhantastLab</strong> is a desktop application (PyQt6 + OpenCV) for automated mesenchymal stem cell confluency detection from phase-contrast microscopy images. Researchers build a preprocessing pipeline (grayscale → CLAHE → PHANTAST segmentation), inspect the mask overlay, and read off confluency — on single images or in batch with CSV export.</p>
-<p class="lede">This page is a self-contained, in-browser slice of that pipeline: grayscale → CLAHE contrast enhancement → PHANTAST mask (local-contrast thresholding, Kirsch halo removal, morphology cleanup), shown as a 30% green overlay on the original plus a confluency readout. Everything runs locally via OpenCV.js; no uploads.</p>
+<p class="lede">Live demo of the PhantastLab pipeline, fully in-browser via OpenCV.js: grayscale → CLAHE enhancement → PHANTAST segmentation → 30% green overlay + confluency readout. Tweak any parameter and the outputs update.</p>
 <p id="status">Loading opencv.js…</p>
 <div class="controls">
 <label>Clip limit <input id="clip" type="number" min="0.1" max="10" step="0.1" value="2.0" disabled></label>
@@ -38,13 +37,13 @@ li{margin:.3rem 0}
 <section>
 <h2>Parameters</h2>
 <ul>
-<li><strong>Clip limit (2.0)</strong> — CLAHE contrast cap per tile; higher boosts local contrast but amplifies noise.</li>
-<li><strong>Tile size (8)</strong> — CLAHE tile grid in pixels; smaller tiles adapt faster to uneven illumination.</li>
-<li><strong>Sigma (1.5)</strong> — PHANTAST local-contrast neighborhood scale. Low values (1–2) catch fine detail such as dendritic projections; high values (4–16) suit large flat cells at low magnification.</li>
-<li><strong>Epsilon (0.025)</strong> — PHANTAST sensitivity threshold on the local coefficient of variation. Lower is more sensitive (faint cells, more false positives); higher is stricter (ignores debris and uneven background).</li>
+<li><strong>Clip limit (2.0)</strong> — CLAHE contrast cap.</li>
+<li><strong>Tile size (8)</strong> — CLAHE local window.</li>
+<li><strong>Sigma (1.5)</strong> — local-contrast scale.</li>
+<li><strong>Epsilon (0.025)</strong> — cell/background threshold.</li>
 </ul>
 <h2>Reference</h2>
-<p class="lede">Segmentation follows PHANTAST (Phase-contrast Microscopy Segmentation Toolbox), Jaccard et al. 2013, University College London — BSD-style, © 2014 Nicolas Jaccard. Implementations: <a href="https://github.com/nicjac/PHANTAST-FIJI/">PHANTAST-FIJI</a>, <a href="https://github.com/nicjac/PHANTAST-MATLAB">PHANTAST-MATLAB</a>; paper: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4260842/">PMC4260842</a>. Full pipeline, batch mode, and validation live in the PhantastLab desktop app in this repo (<code>src/</code>, <code>docs/</code>).</p>
+<p class="lede">PHANTAST (Jaccard et al. 2013, UCL) — paper: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4260842/">PMC4260842</a>; code: <a href="https://github.com/nicjac/PHANTAST-FIJI/">FIJI</a> / <a href="https://github.com/nicjac/PHANTAST-MATLAB">MATLAB</a>. Full app in <code>src/</code>, <code>docs/</code>.</p>
 <p><small>For Research Use Only. Not for use in diagnostic procedures.</small></p>
 </section>
 <img id="srcImg" src="./MAIN_SAMPLE.JPG" hidden alt="stem-cell microscopy sample">
