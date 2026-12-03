@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CLAHE compare</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem}
+.row{display:flex;gap:1rem;flex-wrap:wrap}
+figure{flex:1 1 300px;margin:0}
+canvas{max-width:100%;height:auto;border:1px solid #ccc}
+.controls{display:flex;gap:2rem;margin:1rem 0;flex-wrap:wrap}
+label{display:flex;gap:.5rem;align-items:center}
+</style>
+</head>
+<body>
+<h1>CLAHE compare</h1>
+<p id="status">Loading opencv.js…</p>
+<div class="controls">
+<label>Clip limit <input id="clip" type="range" min="0.1" max="10" step="0.1" value="2.0" disabled> <output id="clipVal">2.0</output></label>
+<label>Tile size <input id="tile" type="range" min="2" max="32" step="1" value="8" disabled> <output id="tileVal">8</output></label>
+</div>
+<div class="row">
+<figure><canvas id="inCanvas"></canvas><figcaption>Input</figcaption></figure>
+<figure><canvas id="outCanvas"></canvas><figcaption>CLAHE output</figcaption></figure>
+</div>
+<img id="srcImg" src="./MAIN_SAMPLE.JPG" hidden alt="stem-cell microscopy sample">
+
+<script>
+// OpenCV load gate — same pattern as opencv-demo.html: Module BEFORE the CDN script.
+var Module = { onRuntimeInitialized: function () { onCvReady(); } };
+function loadFail() {
+  document.getElementById('status').textContent = 'Failed to load opencv.js CDN — check network.';
+}
+</script>
+<script async src="https://docs.opencv.org/4.10.0/opencv.js" onerror="loadFail()"></script>
+<script>
+const statusEl = document.getElementById('status');
+const clipEl = document.getElementById('clip');
+const tileEl = document.getElementById('tile');
+const clipVal = document.getElementById('clipVal');
+const tileVal = document.getElementById('tileVal');
+const srcImg = document.getElementById('srcImg');
+const inCanvas = document.getElementById('inCanvas');
+
+let cvReady = false;
+let srcGray = null;
+let imgFailed = false;
+
+srcImg.onload = () => {
+  imgFailed = false;
+  inCanvas.width = srcImg.naturalWidth;
+  inCanvas.height = srcImg.naturalHeight;
+  inCanvas.getContext('2d').drawImage(srcImg, 0, 0);
+  if (cvReady) decodeAndProcess();
+};
+srcImg.onerror = () => {
+  imgFailed = true;
+  statusEl.textContent = 'Could not load MAIN_SAMPLE.JPG — serve the new-app/ folder over HTTP.';
+};
+
+function onCvReady() {
+  cvReady = true;
+  if (!imgFailed) statusEl.textContent = 'OpenCV.js ready';
+  clipEl.disabled = false;
+  tileEl.disabled = false;
+  if (srcImg.complete && srcImg.naturalWidth > 0) {
+    inCanvas.width = srcImg.naturalWidth;
+    inCanvas.height = srcImg.naturalHeight;
+    inCanvas.getContext('2d').drawImage(srcImg, 0, 0);
+    decodeAndProcess();
+  }
+}
+
+function decodeAndProcess() {
+  if (srcGray) { srcGray.delete(); srcGray = null; }
+  const rgba = cv.imread(srcImg);
+  srcGray = new cv.Mat();
+  cv.cvtColor(rgba, srcGray, cv.COLOR_RGBA2GRAY);
+  rgba.delete();
+  applyClahe();
+}
+
+function applyClahe() {
+  if (!cvReady || !srcGray) return;
+  const clip = parseFloat(clipEl.value);
+  const tile = parseInt(tileEl.value, 10);
+  clipVal.textContent = clip.toFixed(1);
+  tileVal.textContent = tile;
+  let clahe = null;
+  let dst = null;
+  try {
+    clahe = (typeof cv.createCLAHE === 'function')
+      ? cv.createCLAHE(clip, new cv.Size(tile, tile))
+      : new cv.CLAHE(clip, new cv.Size(tile, tile));
+    dst = new cv.Mat();
+    clahe.apply(srcGray, dst);
+    cv.imshow('outCanvas', dst);
+  } catch (e) {
+    statusEl.textContent = 'CLAHE failed: ' + (e && e.message ? e.message : e);
+  } finally {
+    if (dst) dst.delete();
+    if (clahe) clahe.delete();
+  }
+}
+
+clipEl.addEventListener('input', applyClahe);
+tileEl.addEventListener('input', applyClahe);
+window.addEventListener('beforeunload', () => {
+  if (srcGray) { srcGray.delete(); srcGray = null; }
+});
+</script>
+</body>
+</html>
