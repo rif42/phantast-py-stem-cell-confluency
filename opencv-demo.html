@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenCV.js minimal load + one call</title>
+<style>:root{color-scheme:dark;--bg:#090B0A;--surface:#101413;--surface-2:#161C1A;--border:#1E2A26;--text:#E7EFEA;--muted:#93A69D;--accent:#00D084;--accent-hover:#34E39A;--accent-ink:#04120B;--danger:#F87171}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:720px;margin:0 auto;padding:3rem 1.5rem;background:var(--bg);color:var(--text)}::selection{background:rgba(0,208,132,.3)}h1{font-size:1.5rem;letter-spacing:-0.02em;margin:0}.eyebrow{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:.5rem;margin:0 0 1rem}.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}#status{color:var(--muted)}pre{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;overflow:auto;color:#C9F5E2;font-size:.82rem;line-height:1.6;min-height:8rem}pre:empty{display:none}</style>
+</head>
+<body>
+<div class="eyebrow">PhantastLab · OpenCV probe</div>
+<h1>OpenCV.js minimal</h1>
+<p id="status">Loading opencv.js…</p>
+<pre id="out"></pre>
+
+<script>
+// 1. Define Module BEFORE opencv.js loads — official init gate.
+var Module = {
+  onRuntimeInitialized() {
+    const status = document.getElementById('status');
+    const out = document.getElementById('out');
+    status.textContent = 'OpenCV.js ready';
+
+    // 2. One OpenCV call: build info string.
+    const info = cv.getBuildInformation();
+    out.textContent = info.split('\n').slice(0, 12).join('\n');
+
+    // 3. One more trivial call to prove Mat API works: 3x3 zero matrix.
+    const m = cv.Mat.zeros(3, 3, cv.CV_8UC1);
+    console.log('Mat:', m.rows + 'x' + m.cols, 'type', m.type());
+    m.delete();
+  }
+};
+function loadFail() {
+  document.getElementById('status').textContent = 'Failed to load opencv.js CDN — check network.';
+}
+</script>
+<!-- Lazy async load: not in any bundle, fetched only here. ~8MB WASM, so async + cache. -->
+<script async src="https://docs.opencv.org/4.10.0/opencv.js" onerror="loadFail()"></script>
+</body>
+</html>

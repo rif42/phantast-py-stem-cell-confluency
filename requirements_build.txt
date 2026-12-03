@@ -1,6 +1,0 @@
-opencv-python-headless
-numpy
-scipy
-scikit-image
-PyQt6
-pyinstaller
