@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>CLAHE compare</title>
+<title>PhantastLab — CLAHE + PHANTAST confluency demo</title>
 <style>
 body{font-family:system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem}
 .row{display:flex;gap:1rem;flex-wrap:wrap}
@@ -11,14 +11,21 @@ figure{flex:1 1 300px;margin:0}
 canvas{max-width:100%;height:auto;border:1px solid #ccc}
 .controls{display:flex;gap:2rem;margin:1rem 0;flex-wrap:wrap}
 label{display:flex;gap:.5rem;align-items:center}
+section{margin:2rem 0}
+h2{margin:1.5rem 0 .5rem}
+ul{padding-left:1.25rem}
+li{margin:.3rem 0}
+.lede{max-width:75ch}
 </style>
 </head>
 <body>
-<h1>CLAHE compare</h1>
+<h1>PhantastLab — CLAHE + PHANTAST demo</h1>
+<p class="lede"><strong>PhantastLab</strong> is a desktop application (PyQt6 + OpenCV) for automated mesenchymal stem cell confluency detection from phase-contrast microscopy images. Researchers build a preprocessing pipeline (grayscale → CLAHE → PHANTAST segmentation), inspect the mask overlay, and read off confluency — on single images or in batch with CSV export.</p>
+<p class="lede">This page is a self-contained, in-browser slice of that pipeline: grayscale → CLAHE contrast enhancement → PHANTAST mask (local-contrast thresholding, Kirsch halo removal, morphology cleanup), shown as a 30% green overlay on the original plus a confluency readout. Everything runs locally via OpenCV.js; no uploads.</p>
 <p id="status">Loading opencv.js…</p>
 <div class="controls">
-<label>Clip limit <input id="clip" type="range" min="0.1" max="10" step="0.1" value="2.0" disabled> <output id="clipVal">2.0</output></label>
-<label>Tile size <input id="tile" type="range" min="2" max="32" step="1" value="8" disabled> <output id="tileVal">8</output></label>
+<label>Clip limit <input id="clip" type="number" min="0.1" max="10" step="0.1" value="2.0" disabled></label>
+<label>Tile size <input id="tile" type="number" min="2" max="32" step="1" value="8" disabled></label>
 <label>Sigma <input id="sigma" type="number" min="1" max="20" step="0.1" value="1.5" disabled></label>
 <label>Epsilon <input id="epsilon" type="number" min="0.01" max="0.5" step="0.01" value="0.025" disabled></label>
 </div>
@@ -26,8 +33,20 @@ label{display:flex;gap:.5rem;align-items:center}
 <div class="row">
 <figure><canvas id="inCanvas"></canvas><figcaption>Input</figcaption></figure>
 <figure><canvas id="outCanvas"></canvas><figcaption>CLAHE output</figcaption></figure>
-<figure><canvas id="maskCanvas"></canvas><figcaption>PHANTAST mask</figcaption></figure>
+<figure><canvas id="maskCanvas"></canvas><figcaption>PHANTAST overlay</figcaption></figure>
 </div>
+<section>
+<h2>Parameters</h2>
+<ul>
+<li><strong>Clip limit (2.0)</strong> — CLAHE contrast cap per tile; higher boosts local contrast but amplifies noise.</li>
+<li><strong>Tile size (8)</strong> — CLAHE tile grid in pixels; smaller tiles adapt faster to uneven illumination.</li>
+<li><strong>Sigma (1.5)</strong> — PHANTAST local-contrast neighborhood scale. Low values (1–2) catch fine detail such as dendritic projections; high values (4–16) suit large flat cells at low magnification.</li>
+<li><strong>Epsilon (0.025)</strong> — PHANTAST sensitivity threshold on the local coefficient of variation. Lower is more sensitive (faint cells, more false positives); higher is stricter (ignores debris and uneven background).</li>
+</ul>
+<h2>Reference</h2>
+<p class="lede">Segmentation follows PHANTAST (Phase-contrast Microscopy Segmentation Toolbox), Jaccard et al. 2013, University College London — BSD-style, © 2014 Nicolas Jaccard. Implementations: <a href="https://github.com/nicjac/PHANTAST-FIJI/">PHANTAST-FIJI</a>, <a href="https://github.com/nicjac/PHANTAST-MATLAB">PHANTAST-MATLAB</a>; paper: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4260842/">PMC4260842</a>. Full pipeline, batch mode, and validation live in the PhantastLab desktop app in this repo (<code>src/</code>, <code>docs/</code>).</p>
+<p><small>For Research Use Only. Not for use in diagnostic procedures.</small></p>
+</section>
 <img id="srcImg" src="./MAIN_SAMPLE.JPG" hidden alt="stem-cell microscopy sample">
 
 <script>
@@ -42,8 +61,6 @@ function loadFail() {
 const statusEl = document.getElementById('status');
 const clipEl = document.getElementById('clip');
 const tileEl = document.getElementById('tile');
-const clipVal = document.getElementById('clipVal');
-const tileVal = document.getElementById('tileVal');
 const sigmaEl = document.getElementById('sigma');
 const epsilonEl = document.getElementById('epsilon');
 const confluencyEl = document.getElementById('confluency');
@@ -94,10 +111,10 @@ function decodeAndProcess() {
 
 function applyClahe() {
   if (!cvReady || !srcGray) return;
-  const clip = parseFloat(clipEl.value);
-  const tile = parseInt(tileEl.value, 10);
-  clipVal.textContent = clip.toFixed(1);
-  tileVal.textContent = tile;
+  const clipRaw = parseFloat(clipEl.value);
+  const tileRaw = parseInt(tileEl.value, 10);
+  const clip = Math.min(10, Math.max(0.1, isFinite(clipRaw) ? clipRaw : 2.0));
+  const tile = Math.min(32, Math.max(2, isFinite(tileRaw) ? tileRaw : 8));
   let clahe = null;
   let dst = null;
   try {
@@ -636,8 +653,20 @@ function runPhantastDisplay() {
   const epsilon = Math.min(0.5, Math.max(0.01, isFinite(epsilonRaw) ? epsilonRaw : 0.025));
   try {
     const { confluency, mask } = runPhantast(claheDst, sigma, epsilon);
-    cv.imshow('maskCanvas', mask);
+    const src = cv.imread(srcImg);
+    const green = new cv.Mat(src.rows, src.cols, src.type());
+    green.setTo(new cv.Scalar(0, 255, 0, 255));
+    const blended = new cv.Mat();
+    cv.addWeighted(src, 0.7, green, 0.3, 0, blended);
+    const invMask = new cv.Mat();
+    cv.bitwise_not(mask, invMask);
+    src.copyTo(blended, invMask);
+    cv.imshow('maskCanvas', blended);
     mask.delete();
+    src.delete();
+    green.delete();
+    blended.delete();
+    invMask.delete();
     confluencyEl.textContent = `Confluency: ${confluency.toFixed(1)}%`;
   } catch (e) {
     statusEl.textContent = 'PHANTAST failed: ' + (e && e.message ? e.message : e);
@@ -646,6 +675,13 @@ function runPhantastDisplay() {
 
 clipEl.addEventListener('input', applyClahe);
 tileEl.addEventListener('input', applyClahe);
+clipEl.addEventListener('change', () => {
+  clipEl.value = Math.min(10, Math.max(0.1, parseFloat(clipEl.value) || 2.0)).toFixed(1);
+});
+tileEl.addEventListener('change', () => {
+  const tileRaw = parseInt(tileEl.value, 10);
+  tileEl.value = String(Math.min(32, Math.max(2, isFinite(tileRaw) ? tileRaw : 8)));
+});
 sigmaEl.addEventListener('input', schedulePhantast);
 epsilonEl.addEventListener('input', schedulePhantast);
 sigmaEl.addEventListener('change', () => {
