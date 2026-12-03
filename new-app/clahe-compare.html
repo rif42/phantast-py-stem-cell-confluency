@@ -19,10 +19,14 @@ label{display:flex;gap:.5rem;align-items:center}
 <div class="controls">
 <label>Clip limit <input id="clip" type="range" min="0.1" max="10" step="0.1" value="2.0" disabled> <output id="clipVal">2.0</output></label>
 <label>Tile size <input id="tile" type="range" min="2" max="32" step="1" value="8" disabled> <output id="tileVal">8</output></label>
+<label>Sigma <input id="sigma" type="number" min="1" max="20" step="0.1" value="1.5" disabled></label>
+<label>Epsilon <input id="epsilon" type="number" min="0.01" max="0.5" step="0.01" value="0.025" disabled></label>
 </div>
+<p id="confluency">Confluency: —</p>
 <div class="row">
 <figure><canvas id="inCanvas"></canvas><figcaption>Input</figcaption></figure>
 <figure><canvas id="outCanvas"></canvas><figcaption>CLAHE output</figcaption></figure>
+<figure><canvas id="maskCanvas"></canvas><figcaption>PHANTAST mask</figcaption></figure>
 </div>
 <img id="srcImg" src="./MAIN_SAMPLE.JPG" hidden alt="stem-cell microscopy sample">
 
@@ -40,12 +44,17 @@ const clipEl = document.getElementById('clip');
 const tileEl = document.getElementById('tile');
 const clipVal = document.getElementById('clipVal');
 const tileVal = document.getElementById('tileVal');
+const sigmaEl = document.getElementById('sigma');
+const epsilonEl = document.getElementById('epsilon');
+const confluencyEl = document.getElementById('confluency');
 const srcImg = document.getElementById('srcImg');
 const inCanvas = document.getElementById('inCanvas');
 
 let cvReady = false;
 let srcGray = null;
 let imgFailed = false;
+let claheDst = null;
+let phantastTimer = 0;
 
 srcImg.onload = () => {
   imgFailed = false;
@@ -64,6 +73,8 @@ function onCvReady() {
   if (!imgFailed) statusEl.textContent = 'OpenCV.js ready';
   clipEl.disabled = false;
   tileEl.disabled = false;
+  sigmaEl.disabled = false;
+  epsilonEl.disabled = false;
   if (srcImg.complete && srcImg.naturalWidth > 0) {
     inCanvas.width = srcImg.naturalWidth;
     inCanvas.height = srcImg.naturalHeight;
@@ -95,19 +106,557 @@ function applyClahe() {
       : new cv.CLAHE(clip, new cv.Size(tile, tile));
     dst = new cv.Mat();
     clahe.apply(srcGray, dst);
-    cv.imshow('outCanvas', dst);
+    if (claheDst) { claheDst.delete(); claheDst = null; }
+    claheDst = dst;
+    dst = null;
+    cv.imshow('outCanvas', claheDst);
   } catch (e) {
     statusEl.textContent = 'CLAHE failed: ' + (e && e.message ? e.message : e);
   } finally {
     if (dst) dst.delete();
     if (clahe) clahe.delete();
   }
+  schedulePhantast();
+}
+
+function calculatePercentile(data, percentile) {
+  const sorted = new Float64Array(data);
+  sorted.sort();
+  const index = Math.floor((percentile / 100) * sorted.length);
+  return sorted[Math.max(0, Math.min(index, sorted.length - 1))];
+}
+
+function gaussianFilterSeparable(image, sigma) {
+  const kernelRadius = Math.ceil(2.9786 * sigma);
+  const ksize = new cv.Size(2 * kernelRadius + 1, 2 * kernelRadius + 1);
+  const dst = new cv.Mat();
+  cv.GaussianBlur(image, dst, ksize, sigma, sigma, cv.BORDER_REPLICATE);
+  return dst;
+}
+
+function contrastStretching(image, saturationPercentage) {
+  if (saturationPercentage === 0) {
+    return image;
+  }
+  let work;
+  let deleteWork = false;
+  if (image.type() !== cv.CV_64FC1) {
+    work = new cv.Mat();
+    image.convertTo(work, cv.CV_64F);
+    deleteWork = true;
+    const { maxVal } = cv.minMaxLoc(image);
+    if (maxVal > 1) {
+      const arr = new Float64Array(work.data64F.buffer, work.data64F.byteOffset, work.rows * work.cols);
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] /= 255.0;
+      }
+    }
+  } else {
+    work = image;
+  }
+  const data = new Float64Array(work.data64F.buffer, work.data64F.byteOffset, work.rows * work.cols);
+  const lowPercentile = saturationPercentage / 2.0;
+  const highPercentile = 100.0 - lowPercentile;
+  const pLow = calculatePercentile(data, lowPercentile);
+  const pHigh = calculatePercentile(data, highPercentile);
+  const scale = 1.0 / (pHigh - pLow + 1e-8);
+  const outData = new Float64Array(data.length);
+  for (let i = 0; i < data.length; i++) {
+    const v = (data[i] - pLow) * scale;
+    outData[i] = v < 0 ? 0 : (v > 1 ? 1 : v);
+  }
+  const dst = cv.matFromArray(work.rows, work.cols, cv.CV_64FC1, outData);
+  if (deleteWork) {
+    work.delete();
+  }
+  return dst;
+}
+
+function localContrastCv(image, sigma, epsilon) {
+  let work;
+  let deleteWork = false;
+  if (image.type() !== cv.CV_64FC1) {
+    work = new cv.Mat();
+    image.convertTo(work, cv.CV_64F);
+    deleteWork = true;
+    const { maxVal } = cv.minMaxLoc(image);
+    if (maxVal > 1) {
+      const arr = new Float64Array(work.data64F.buffer, work.data64F.byteOffset, work.rows * work.cols);
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] /= 255.0;
+      }
+    }
+  } else {
+    work = image;
+  }
+  const mean = gaussianFilterSeparable(work, sigma);
+  const imageSq = new cv.Mat();
+  cv.multiply(work, work, imageSq, 1, cv.CV_64F);
+  const meanSq = gaussianFilterSeparable(imageSq, sigma);
+  const meanMulMean = new cv.Mat();
+  cv.multiply(mean, mean, meanMulMean, 1, cv.CV_64F);
+  const variance = new cv.Mat();
+  cv.subtract(meanSq, meanMulMean, variance);
+  const zeroMat = cv.Mat.zeros(variance.rows, variance.cols, cv.CV_64FC1);
+  cv.max(variance, zeroMat, variance);
+  zeroMat.delete();
+  const stdDev = new cv.Mat();
+  cv.sqrt(variance, stdDev);
+  const denominator = new cv.Mat();
+  mean.convertTo(denominator, -1, 1, 1e-8);
+  const cvMap = new cv.Mat();
+  cv.divide(stdDev, denominator, cvMap);
+  const mask = new cv.Mat();
+  const epsMat = cv.Mat.zeros(cvMap.rows, cvMap.cols, cvMap.type());
+  epsMat.setTo(new cv.Scalar(epsilon));
+  cv.compare(cvMap, epsMat, mask, cv.CMP_GT);
+  epsMat.delete();
+  mean.delete();
+  imageSq.delete();
+  meanSq.delete();
+  meanMulMean.delete();
+  variance.delete();
+  stdDev.delete();
+  denominator.delete();
+  cvMap.delete();
+  if (deleteWork) {
+    work.delete();
+  }
+  return mask;
+}
+
+function removeSmallObjectsMask(image, thresholdArea) {
+  const labels = new cv.Mat();
+  const stats = new cv.Mat();
+  const centroids = new cv.Mat();
+  const numLabels = cv.connectedComponentsWithStats(image, labels, stats, centroids, 8, cv.CV_32S);
+  const statsData = new Int32Array(stats.data32S.buffer, stats.data32S.byteOffset, stats.rows * stats.cols);
+  const keep = new Uint8Array(numLabels);
+  for (let i = 1; i < numLabels; i++) {
+    keep[i] = statsData[i * 5 + 4] > thresholdArea ? 1 : 0;
+  }
+  const dst = cv.Mat.zeros(image.rows, image.cols, cv.CV_8UC1);
+  const labelData = new Int32Array(labels.data32S.buffer, labels.data32S.byteOffset, labels.rows * labels.cols);
+  const dstData = dst.data;
+  for (let i = 0; i < labelData.length; i++) {
+    if (keep[labelData[i]]) {
+      dstData[i] = 255;
+    }
+  }
+  labels.delete();
+  stats.delete();
+  centroids.delete();
+  return dst;
+}
+
+function removeHoles(image, maxArea) {
+  const inv = new cv.Mat();
+  cv.bitwise_not(image, inv);
+  const labels = new cv.Mat();
+  const stats = new cv.Mat();
+  const centroids = new cv.Mat();
+  const numLabels = cv.connectedComponentsWithStats(inv, labels, stats, centroids, 8, cv.CV_32S);
+  const statsData = new Int32Array(stats.data32S.buffer, stats.data32S.byteOffset, stats.rows * stats.cols);
+  const labelData = new Int32Array(labels.data32S.buffer, labels.data32S.byteOffset, labels.rows * labels.cols);
+  const dst = new cv.Mat();
+  image.copyTo(dst);
+  const dstData = dst.data;
+  const outerBgLabel = labelData[0];
+  for (let i = 1; i < numLabels; i++) {
+    if (i === outerBgLabel) continue;
+    const area = statsData[i * 5 + 4];
+    if (area <= maxArea) {
+      for (let j = 0; j < labelData.length; j++) {
+        if (labelData[j] === i) {
+          dstData[j] = 255;
+        }
+      }
+    }
+  }
+  inv.delete();
+  labels.delete();
+  stats.delete();
+  centroids.delete();
+  return dst;
+}
+
+function kirschEdgeDetection(image) {
+  let kirschSrc = image;
+  let deleteKirschSrc = false;
+  if (image.type() !== cv.CV_32FC1) {
+    kirschSrc = new cv.Mat();
+    image.convertTo(kirschSrc, cv.CV_32F);
+    deleteKirschSrc = true;
+  }
+  const kernels = [
+    [-3, -3, 5, -3, 0, 5, -3, -3, 5],
+    [-3, 5, 5, -3, 0, 5, -3, -3, -3],
+    [5, 5, 5, -3, 0, -3, -3, -3, -3],
+    [5, 5, -3, 5, 0, -3, -3, -3, -3],
+    [5, -3, -3, 5, 0, -3, 5, -3, -3],
+    [-3, -3, -3, 5, 0, -3, 5, 5, -3],
+    [-3, -3, -3, -3, 0, -3, 5, 5, 5],
+    [-3, -3, -3, -3, 0, 5, -3, 5, 5],
+  ];
+  const responses = [];
+  for (const k of kernels) {
+    const kernel = cv.matFromArray(3, 3, cv.CV_32FC1, k);
+    const dst = new cv.Mat();
+    cv.filter2D(kirschSrc, dst, cv.CV_32F, kernel);
+    responses.push(dst);
+    kernel.delete();
+  }
+  const rows = image.rows;
+  const cols = image.cols;
+  const size = rows * cols;
+  const intensityData = new Float32Array(size);
+  const directionData = new Uint8Array(size);
+  const r0 = new Float32Array(responses[0].data32F.buffer, responses[0].data32F.byteOffset, size);
+  for (let i = 0; i < size; i++) {
+    intensityData[i] = r0[i];
+    directionData[i] = 1;
+  }
+  for (let k = 1; k < 8; k++) {
+    const rk = new Float32Array(responses[k].data32F.buffer, responses[k].data32F.byteOffset, size);
+    for (let i = 0; i < size; i++) {
+      if (rk[i] > intensityData[i]) {
+        intensityData[i] = rk[i];
+        directionData[i] = k + 1;
+      }
+    }
+  }
+  const intensityMat = cv.matFromArray(rows, cols, cv.CV_32FC1, intensityData);
+  const directionMat = cv.matFromArray(rows, cols, cv.CV_8UC1, directionData);
+  for (const r of responses) {
+    r.delete();
+  }
+  if (deleteKirschSrc) kirschSrc.delete();
+  return [intensityMat, directionMat];
+}
+
+function shrinkRegion(pixelsX, pixelsY, gradientDirectionMap, projectionCones, considered, directionOffsetsX, directionOffsetsY, binaryImage, rows, cols) {
+  const toAddX = [];
+  const toAddY = [];
+  const toRemoveX = [];
+  const toRemoveY = [];
+  const newConsidered = new Uint8Array(considered);
+  const len = pixelsX.length;
+  for (let idx = 0; idx < len; idx++) {
+    const currentX = pixelsX[idx];
+    const currentY = pixelsY[idx];
+    if (currentX < 1 || currentY < 1 || currentX >= rows - 1 || currentY >= cols - 1) {
+      continue;
+    }
+    const linearIdx = currentX * cols + currentY;
+    const currentDirection = gradientDirectionMap[linearIdx];
+    if (currentDirection < 1 || currentDirection > 8) continue;
+    if (newConsidered[linearIdx]) continue;
+    newConsidered[linearIdx] = 1;
+    const cone = projectionCones[currentDirection - 1];
+    let validPath = false;
+    for (let k = 0; k < 3; k++) {
+      const nextDir = cone[k];
+      const dx = directionOffsetsX[nextDir - 1];
+      const dy = directionOffsetsY[nextDir - 1];
+      const nextX = currentX + dx;
+      const nextY = currentY + dy;
+      if (nextX < 0 || nextY < 0 || nextX >= rows || nextY >= cols) continue;
+      if (binaryImage[nextX * cols + nextY]) {
+        validPath = true;
+        toAddX.push(nextX);
+        toAddY.push(nextY);
+      }
+    }
+    if (validPath) {
+      toRemoveX.push(currentX);
+      toRemoveY.push(currentY);
+    }
+  }
+  return {
+    considered: newConsidered,
+    toAddX: new Int32Array(toAddX),
+    toAddY: new Int32Array(toAddY),
+    toRemoveX: new Int32Array(toRemoveX),
+    toRemoveY: new Int32Array(toRemoveY),
+  };
+}
+
+function haloRemoval(image, binaryImage, maxFillArea, kernelType, smallObjectRemovalArea, deleteRatio) {
+  const directionOffsetsX = new Int32Array([0, -1, -1, -1, 0, 1, 1, 1]);
+  const directionOffsetsY = new Int32Array([1, 1, 0, -1, -1, -1, 0, 1]);
+  const projectionCones = [
+    new Int32Array([1, 2, 8]),
+    new Int32Array([2, 1, 3]),
+    new Int32Array([3, 2, 4]),
+    new Int32Array([4, 3, 5]),
+    new Int32Array([5, 4, 6]),
+    new Int32Array([6, 5, 7]),
+    new Int32Array([7, 6, 8]),
+    new Int32Array([8, 1, 7]),
+  ];
+  let workImage;
+  let deleteWorkImage = false;
+  if (image.type() !== cv.CV_64FC1) {
+    workImage = new cv.Mat();
+    image.convertTo(workImage, cv.CV_64F);
+    deleteWorkImage = true;
+    const { maxVal } = cv.minMaxLoc(image);
+    if (maxVal > 1) {
+      const arr = new Float64Array(workImage.data64F.buffer, workImage.data64F.byteOffset, workImage.rows * workImage.cols);
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] /= 255.0;
+      }
+    }
+  } else {
+    workImage = image;
+  }
+  let binaryWork = removeSmallObjectsMask(binaryImage, smallObjectRemovalArea);
+  if (maxFillArea > 0) {
+    const filled = removeHoles(binaryWork, maxFillArea);
+    binaryWork.delete();
+    binaryWork = filled;
+  }
+  if (kernelType !== 'kirsch') {
+    if (deleteWorkImage) workImage.delete();
+    binaryWork.delete();
+    throw new Error("Only 'kirsch' kernel type is implemented");
+  }
+  const [intensityMat, gradientDirection] = kirschEdgeDetection(workImage);
+  const gradDirData = new Uint8Array(gradientDirection.data);
+  const contours = new cv.MatVector();
+  const hierarchy = new cv.Mat();
+  cv.findContours(binaryWork, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE);
+  const boundaryPixelsX = [];
+  const boundaryPixelsY = [];
+  for (let c = 0; c < contours.size(); c++) {
+    const contour = contours.get(c);
+    const data = contour.data32S;
+    for (let i = 0; i < data.length; i += 2) {
+      const x = data[i];
+      const y = data[i + 1];
+      boundaryPixelsX.push(y);
+      boundaryPixelsY.push(x);
+    }
+    contour.delete();
+  }
+  contours.delete();
+  hierarchy.delete();
+  if (boundaryPixelsX.length === 0) {
+    if (deleteWorkImage) workImage.delete();
+    intensityMat.delete();
+    gradientDirection.delete();
+    return binaryWork;
+  }
+  let pixelsX = new Int32Array(boundaryPixelsX);
+  let pixelsY = new Int32Array(boundaryPixelsY);
+  const rows = binaryWork.rows;
+  const cols = binaryWork.cols;
+  let considered = new Uint8Array(rows * cols);
+  const origLabelsMat = new cv.Mat();
+  const origStats = new cv.Mat();
+  const origCentroids = new cv.Mat();
+  cv.connectedComponentsWithStats(binaryWork, origLabelsMat, origStats, origCentroids, 8, cv.CV_32S);
+  const origLabelData = new Int32Array(origLabelsMat.data32S.length);
+  origLabelData.set(new Int32Array(origLabelsMat.data32S.buffer, origLabelsMat.data32S.byteOffset, origLabelsMat.data32S.length));
+  const origStatsData = new Int32Array(origStats.data32S.length);
+  origStatsData.set(new Int32Array(origStats.data32S.buffer, origStats.data32S.byteOffset, origStats.data32S.length));
+  origLabelsMat.delete();
+  origCentroids.delete();
+  origStats.delete();
+  const origLabelPixels = new Map();
+  for (let j = 0; j < origLabelData.length; j++) {
+    const label = origLabelData[j];
+    if (label > 0) {
+      if (!origLabelPixels.has(label)) {
+        origLabelPixels.set(label, []);
+      }
+      origLabelPixels.get(label).push(j);
+    }
+  }
+  const binaryData = new Uint8Array(binaryWork.data);
+  let go = true;
+  let iteration = 0;
+  const maxIterations = 100;
+  while (go && iteration < maxIterations) {
+    iteration++;
+    const result = shrinkRegion(pixelsX, pixelsY, gradDirData, projectionCones, considered, directionOffsetsX, directionOffsetsY, binaryData, rows, cols);
+    considered = result.considered;
+    if (result.toRemoveX.length > 0) {
+      for (let i = 0; i < result.toRemoveX.length; i++) {
+        const rx = result.toRemoveX[i];
+        const ry = result.toRemoveY[i];
+        binaryData[rx * cols + ry] = 0;
+      }
+    }
+    const currBinary = cv.matFromArray(rows, cols, cv.CV_8UC1, binaryData);
+    const currLabelsMat = new cv.Mat();
+    const currStats = new cv.Mat();
+    const currCentroids = new cv.Mat();
+    cv.connectedComponentsWithStats(currBinary, currLabelsMat, currStats, currCentroids, 8, cv.CV_32S);
+    const currStatsData = new Int32Array(currStats.data32S.length);
+    currStatsData.set(new Int32Array(currStats.data32S.buffer, currStats.data32S.byteOffset, currStats.data32S.length));
+    currLabelsMat.delete();
+    currCentroids.delete();
+    currBinary.delete();
+    const numCurrLabels = currStats.rows;
+    for (let i = 1; i < numCurrLabels; i++) {
+      const currArea = currStatsData[i * 5 + 4];
+      const origArea = i < origStatsData.length / 5 ? origStatsData[i * 5 + 4] : 0;
+      if (origArea > 0 && currArea < deleteRatio * origArea) {
+        const pixels = origLabelPixels.get(i);
+        if (pixels) {
+          for (const idx of pixels) {
+            considered[idx] = 1;
+          }
+        }
+      }
+    }
+    currStats.delete();
+    if (result.toAddX.length === 0) {
+      go = false;
+    } else {
+      const added = new Set();
+      const uniqueX = [];
+      const uniqueY = [];
+      for (let i = 0; i < result.toAddX.length; i++) {
+        const key = `${result.toAddX[i]},${result.toAddY[i]}`;
+        if (!added.has(key)) {
+          added.add(key);
+          uniqueX.push(result.toAddX[i]);
+          uniqueY.push(result.toAddY[i]);
+        }
+      }
+      pixelsX = new Int32Array(uniqueX);
+      pixelsY = new Int32Array(uniqueY);
+    }
+  }
+  const finalBinary = cv.matFromArray(rows, cols, cv.CV_8UC1, binaryData);
+  if (deleteWorkImage) workImage.delete();
+  intensityMat.delete();
+  gradientDirection.delete();
+  binaryWork.delete();
+  const majority = morphologyMajority(finalBinary, 20);
+  finalBinary.delete();
+  const cleaned = morphologyClean(majority);
+  majority.delete();
+  return cleaned;
+}
+
+function morphologyMajority(image, iterations = 20) {
+  const boxSize = new cv.Size(3, 3);
+  const boxAnchor = new cv.Point(-1, -1);
+  const result = new cv.Mat();
+  image.copyTo(result);
+  const tmpConv = new cv.Mat();
+  const tmpSub = new cv.Mat();
+  const tmpCmp = new cv.Mat();
+  const result32s = new cv.Mat();
+  result.convertTo(result32s, cv.CV_32S);
+  const thresh1275 = cv.Mat.zeros(result.rows, result.cols, cv.CV_32SC1);
+  thresh1275.setTo(new cv.Scalar(1275));
+  for (let i = 0; i < iterations; i++) {
+    cv.boxFilter(result, tmpConv, cv.CV_32S, boxSize, boxAnchor, false);
+    cv.subtract(tmpConv, result32s, tmpSub);
+    cv.compare(tmpSub, thresh1275, tmpCmp, cv.CMP_GE);
+    cv.bitwise_or(result, tmpCmp, result);
+    result.convertTo(result32s, cv.CV_32S);
+  }
+  tmpConv.delete();
+  tmpSub.delete();
+  tmpCmp.delete();
+  result32s.delete();
+  return result;
+}
+
+function morphologyClean(image) {
+  const conv = new cv.Mat();
+  const sub = new cv.Mat();
+  const isolatedMask = new cv.Mat();
+  const isolated = new cv.Mat();
+  const notIsolated = new cv.Mat();
+  const result = new cv.Mat();
+  const image32s = new cv.Mat();
+  image.convertTo(image32s, cv.CV_32S);
+  cv.boxFilter(image, conv, cv.CV_32S, new cv.Size(3, 3), new cv.Point(-1, -1), false);
+  cv.subtract(conv, image32s, sub);
+  const zero32s = cv.Mat.zeros(sub.rows, sub.cols, cv.CV_32SC1);
+  cv.compare(sub, zero32s, isolatedMask, cv.CMP_EQ);
+  zero32s.delete();
+  cv.bitwise_and(image, isolatedMask, isolated);
+  cv.bitwise_not(isolated, notIsolated);
+  cv.bitwise_and(image, notIsolated, result);
+  conv.delete();
+  sub.delete();
+  isolatedMask.delete();
+  isolated.delete();
+  notIsolated.delete();
+  image32s.delete();
+  return result;
+}
+
+function calculateConfluency(mask) {
+  const nonZero = cv.countNonZero(mask);
+  return (nonZero / (mask.rows * mask.cols)) * 100.0;
+}
+
+function runPhantast(grayMat, sigma, epsilon) {
+  const tempMats = [];
+  const imageGray = grayMat;
+  const workImage = contrastStretching(imageGray, 0.5);
+  tempMats.push(workImage);
+  let mask = localContrastCv(workImage, sigma, epsilon);
+  const haloMask = haloRemoval(workImage, mask, 100, 'kirsch', 100, 0.3);
+  mask.delete();
+  mask = haloMask;
+  const keptMask = removeSmallObjectsMask(mask, 100);
+  mask.delete();
+  mask = keptMask;
+  const majorityMask = morphologyMajority(mask, 20);
+  mask.delete();
+  const cleanMask = morphologyClean(majorityMask);
+  majorityMask.delete();
+  const confluency = calculateConfluency(cleanMask);
+  for (const m of tempMats) {
+    m.delete();
+  }
+  return { confluency, mask: cleanMask };
+}
+
+function schedulePhantast() {
+  clearTimeout(phantastTimer);
+  confluencyEl.textContent = 'Confluency: computing…';
+  phantastTimer = setTimeout(runPhantastDisplay, 400);
+}
+
+function runPhantastDisplay() {
+  if (!cvReady || !claheDst) return;
+  const sigmaRaw = parseFloat(sigmaEl.value);
+  const epsilonRaw = parseFloat(epsilonEl.value);
+  const sigma = Math.min(20, Math.max(1, isFinite(sigmaRaw) ? sigmaRaw : 1.5));
+  const epsilon = Math.min(0.5, Math.max(0.01, isFinite(epsilonRaw) ? epsilonRaw : 0.025));
+  try {
+    const { confluency, mask } = runPhantast(claheDst, sigma, epsilon);
+    cv.imshow('maskCanvas', mask);
+    mask.delete();
+    confluencyEl.textContent = `Confluency: ${confluency.toFixed(1)}%`;
+  } catch (e) {
+    statusEl.textContent = 'PHANTAST failed: ' + (e && e.message ? e.message : e);
+  }
 }
 
 clipEl.addEventListener('input', applyClahe);
 tileEl.addEventListener('input', applyClahe);
+sigmaEl.addEventListener('input', schedulePhantast);
+epsilonEl.addEventListener('input', schedulePhantast);
+sigmaEl.addEventListener('change', () => {
+  sigmaEl.value = Math.min(20, Math.max(1, parseFloat(sigmaEl.value) || 1.5)).toFixed(1);
+});
+epsilonEl.addEventListener('change', () => {
+  epsilonEl.value = String(Math.min(0.5, Math.max(0.01, parseFloat(epsilonEl.value) || 0.025)));
+});
 window.addEventListener('beforeunload', () => {
   if (srcGray) { srcGray.delete(); srcGray = null; }
+  if (claheDst) { claheDst.delete(); claheDst = null; }
 });
 </script>
 </body>
