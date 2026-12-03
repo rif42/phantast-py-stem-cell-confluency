@@ -70,8 +70,8 @@ a{color:var(--accent);text-decoration:none}
 .kpi b{display:block;font-size:13pt;color:var(--text);letter-spacing:-.01em;margin-bottom:1mm}
 .kpi b .a{color:var(--accent)}
 .p2-cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm;flex:1;align-content:center;margin-top:2mm}
-.p3-cols{display:grid;grid-template-columns:5fr 7fr;gap:8mm;flex:1;align-content:center;margin-top:2mm}
-.p4-cols{display:grid;grid-template-columns:7fr 5fr;gap:8mm;flex:1;align-content:center;margin-top:2mm}
+.p3-cols{display:grid;grid-template-columns:5fr 7fr;gap:8mm;align-content:center;margin-top:2mm}
+.p4-cols{display:grid;grid-template-columns:7fr 5fr;gap:8mm;align-content:center;margin-top:2mm}
 .flyer-nav{background:var(--surface);border:1px solid var(--border);border-radius:3mm;padding:3mm 4mm;margin-bottom:4mm;font-size:9pt;color:var(--muted)}
 .flyer-nav a{font-weight:700}
 @media print{.flyer-nav{display:none}}
@@ -104,7 +104,7 @@ a{color:var(--accent);text-decoration:none}
 <div class="page">
   <div class="eyebrow">Why it matters</div>
   <h2><span class="n">01 —</span> Eyeballing is the default. And it drifts.</h2>
-  <div style="flex:1;align-content:center">
+  <div class="" style="align-content:center">
     <p class="sub">Confluency is judged by eye at the microscope in most labs. One researcher's “70% confluent” is another's “80%” — enough to skew passaging timing and reproducibility (Thermo Fisher, 2024).</p>
     <div class="grid3" style="margin:5mm 0">
       <div class="card"><h3><span class="k">Today</span>Manual eyeballing</h3><p>Free and instant — but <b>subjective</b>.</p></div>
@@ -119,7 +119,7 @@ a{color:var(--accent);text-decoration:none}
 <div class="page">
   <div class="eyebrow">How it works</div>
   <h2><span class="n">02 —</span> From image to answer</h2>
-  <div style="flex:1;align-content:center">
+  <div style="align-content:center">
     <div class="grid3">
       <div><img class="shot" src="pdf-assets/input.jpg" alt="Input" /><div class="cap">Upload</div><p class="small">Any field, straight from disk.</p></div>
       <div><img class="shot" src="pdf-assets/clahe.jpg" alt="CLAHE output" /><div class="cap">Enhance</div><p class="small">CLAHE evens contrast.</p></div>
