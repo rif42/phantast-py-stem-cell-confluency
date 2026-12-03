@@ -23,6 +23,8 @@ input[type=number]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 input:disabled{opacity:.45}
 #process{background:var(--accent);color:var(--accent-ink);border:1px solid transparent;border-radius:999px;padding:.65rem 1.6rem;font-weight:650;font-size:.95rem;cursor:pointer;margin-left:auto}
 #process:hover:not(:disabled){background:var(--accent-hover)}
+#upload{background:transparent;color:var(--text);border:1px solid var(--border);border-radius:999px;padding:.65rem 1.6rem;font-weight:650;font-size:.95rem;cursor:pointer}
+#upload:hover{border-color:var(--accent);color:var(--accent)}
 #process:disabled{background:transparent;color:var(--muted);border-color:var(--border);cursor:not-allowed}
 #confluency{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.9rem 1.25rem;font-variant-numeric:tabular-nums;font-size:1.1rem;margin:0 0 1.25rem}
 #confluency::before{content:"CONFLUENCY";display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.16em;color:var(--muted);margin-bottom:.25rem}
@@ -34,20 +36,24 @@ section{margin:2.5rem 0 0;border-top:1px solid var(--border);padding-top:1.5rem;
 section h2{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text)}
 section ul{padding-left:1.1rem}
 section li{margin:.4rem 0;line-height:1.55}
-section small{color:var(--muted)}
 section code{color:var(--accent);background:rgba(0,208,132,.08);padding:.1em .35em;border-radius:6px}
+nav.pages{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1.5rem}
+nav.pages a{border:1px solid var(--border);border-radius:999px;padding:.5rem 1.1rem;font-size:.85rem;font-weight:600}
+nav.pages a:hover{border-color:var(--accent);text-decoration:none}
 </style>
 </head>
 <body>
 <div class="eyebrow">PhantastLab · In-browser demo</div>
 <h1>PhantastLab — CLAHE + PHANTAST demo</h1>
-<p class="lede">Live demo of the PhantastLab pipeline, fully in-browser via OpenCV.js: grayscale → CLAHE enhancement → PHANTAST segmentation → 30% green overlay + confluency readout. Press Process to run.</p>
+<nav class="pages"><a href="./phantastlab-flyer.html">📄 Presentation flyer</a><a href="./opencv-demo.html">🔬 OpenCV probe</a></nav>
+<p class="lede">Live demo of the PhantastLab pipeline, fully in-browser via OpenCV.js: grayscale → CLAHE enhancement → PHANTAST segmentation → 30% green overlay + confluency readout. Upload your own image or use the sample, then press Process.</p>
 <p id="status">Loading opencv.js…</p>
 <div class="controls">
 <label>Clip limit <input id="clip" type="number" min="0.1" max="10" step="0.1" value="2.0" disabled></label>
 <label>Tile size <input id="tile" type="number" min="2" max="32" step="1" value="8" disabled></label>
 <label>Sigma <input id="sigma" type="number" min="1" max="20" step="0.1" value="1.5" disabled></label>
 <label>Epsilon <input id="epsilon" type="number" min="0.01" max="0.5" step="0.01" value="0.025" disabled></label>
+<button id="upload" type="button">Upload image</button><input id="fileInput" type="file" accept="image/*" hidden>
 <button id="process" type="button" disabled>Process</button>
 </div>
 <p id="confluency">Confluency: —</p>
@@ -85,6 +91,8 @@ const tileEl = document.getElementById('tile');
 const sigmaEl = document.getElementById('sigma');
 const epsilonEl = document.getElementById('epsilon');
 const processBtn = document.getElementById('process');
+const uploadBtn = document.getElementById('upload');
+const fileInput = document.getElementById('fileInput');
 const confluencyEl = document.getElementById('confluency');
 const srcImg = document.getElementById('srcImg');
 const inCanvas = document.getElementById('inCanvas');
@@ -94,6 +102,7 @@ let srcGray = null;
 let imgFailed = false;
 let claheDst = null;
 let phantastTimer = 0;
+let uploadURL = null;
 
 srcImg.onload = () => {
   imgFailed = false;
@@ -103,7 +112,9 @@ srcImg.onload = () => {
 };
 srcImg.onerror = () => {
   imgFailed = true;
-  statusEl.textContent = 'Could not load MAIN_SAMPLE.JPG — serve the new-app/ folder over HTTP.';
+  statusEl.textContent = srcImg.dataset.upload
+    ? 'Could not load that image — try another file.'
+    : 'Could not load MAIN_SAMPLE.JPG — serve the new-app/ folder over HTTP.';
 };
 
 function onCvReady() {
@@ -695,6 +706,47 @@ function runPhantastDisplay() {
 }
 
 processBtn.addEventListener('click', decodeAndProcess);
+uploadBtn.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files && fileInput.files[0];
+  fileInput.value = '';
+  if (!f) return;
+  confluencyEl.textContent = 'Confluency: —';
+  for (const id of ['outCanvas', 'maskCanvas']) {
+    const c = document.getElementById(id);
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  }
+  statusEl.textContent = 'Loading ' + f.name + '…';
+  const probe = new Image();
+  const probeURL = URL.createObjectURL(f);
+  probe.onload = () => {
+    const maxDim = 1600;
+    const scale = Math.min(1, maxDim / Math.max(probe.naturalWidth, probe.naturalHeight));
+    if (scale < 1) {
+      URL.revokeObjectURL(probeURL);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(probe.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(probe.naturalHeight * scale));
+      c.getContext('2d').drawImage(probe, 0, 0, c.width, c.height);
+      if (uploadURL) { URL.revokeObjectURL(uploadURL); uploadURL = null; }
+      srcImg.dataset.upload = '1';
+      srcImg.src = c.toDataURL('image/jpeg', 0.92);
+    } else {
+      if (uploadURL) URL.revokeObjectURL(uploadURL);
+      uploadURL = probeURL;
+      srcImg.dataset.upload = '1';
+      srcImg.src = probeURL;
+    }
+    statusEl.textContent = 'Loaded ' + f.name + ' — press Process to run.';
+    probe.onload = probe.onerror = null;
+  };
+  probe.onerror = () => {
+    URL.revokeObjectURL(probeURL);
+    statusEl.textContent = 'Could not load that image — try another file.';
+    probe.onload = probe.onerror = null;
+  };
+  probe.src = probeURL;
+});
 clipEl.addEventListener('change', () => {
   clipEl.value = Math.min(10, Math.max(0.1, parseFloat(clipEl.value) || 2.0)).toFixed(1);
 });
@@ -711,6 +763,7 @@ epsilonEl.addEventListener('change', () => {
 window.addEventListener('beforeunload', () => {
   if (srcGray) { srcGray.delete(); srcGray = null; }
   if (claheDst) { claheDst.delete(); claheDst = null; }
+  if (uploadURL) { URL.revokeObjectURL(uploadURL); uploadURL = null; }
 });
 </script>
 </body>

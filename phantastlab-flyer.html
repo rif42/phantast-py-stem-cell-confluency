@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>PhantastLab — In-Browser Confluency Demo</title>
+<style>
+:root{
+  --bg:#090B0A; --surface:#101413; --surface-2:#161C1A; --border:#1E2A26;
+  --text:#E7EFEA; --muted:#93A69D; --accent:#00D084; --accent-ink:#04120B;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+@page{size:A4 landscape;margin:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#222;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text)}
+.page{
+  width:296.5mm;height:209mm;margin:6mm auto;padding:12mm 15mm 10mm;
+  background:var(--bg);overflow:hidden;position:relative;
+  display:flex;flex-direction:column;page-break-after:always;
+}
+@media print{body{background:none}.page{margin:0}}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.eyebrow{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:9pt;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);
+  display:flex;align-items:center;gap:.5em;margin-bottom:5mm}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+h1{font-size:34pt;letter-spacing:-.02em;line-height:1.05;margin-bottom:3mm}
+h2{font-size:20pt;letter-spacing:-.01em;margin-bottom:3mm}
+h2 .n{color:var(--accent)}
+.sub{color:var(--muted);font-size:12pt;line-height:1.6;max-width:90ch}
+.pitch{font-size:11.5pt;line-height:1.5;color:var(--text);border-left:3px solid var(--accent);
+  padding-left:4mm;margin:5mm 0;max-width:64ch}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:3.5mm;padding:3.5mm 4mm}
+.card h3{font-size:9.5pt;margin-bottom:1.5mm}
+.card h3 .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:8pt;letter-spacing:.12em;color:var(--accent);display:block;margin-bottom:1mm}
+.card p{font-size:9pt;color:var(--muted);line-height:1.5}
+.card p b{color:var(--text)}
+img.shot{width:100%;height:58mm;object-fit:cover;display:block;border-radius:2.5mm;border:1px solid var(--border)}
+.cover-visual img.shot{height:105mm}
+.cap{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:8pt;
+  letter-spacing:.1em;color:var(--muted);margin-top:2mm;text-transform:uppercase}
+ol.steps{margin:3mm 0 0 5mm;color:var(--muted);font-size:11pt;line-height:1.9}
+ol.steps b{color:var(--text)}
+ol.steps code{color:var(--accent);background:rgba(0,208,132,.08);padding:.05em .3em;border-radius:1.2mm;font-size:9.5pt}
+table.params{width:100%;border-collapse:collapse;font-size:11pt;margin-top:3mm}
+table.params th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:8.5pt;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  text-align:left;padding:2.5mm 2mm;border-bottom:1px solid var(--border)}
+table.params td{padding:2.5mm 2mm;border-bottom:1px solid var(--border);line-height:1.5;color:var(--muted)}
+table.params td:first-child{color:var(--text);font-weight:650;white-space:nowrap}
+table.params td .d{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:9pt;color:var(--accent)}
+.footer{margin-top:auto;padding-top:3mm;border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:4mm;color:var(--muted);font-size:9pt}
+.footer img{width:18mm;height:18mm;border-radius:2mm}
+.footer a{color:var(--accent);text-decoration:none}
+.pageno{position:absolute;bottom:6mm;right:12mm;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:8pt;color:var(--muted)}
+.small{font-size:8.5pt;color:var(--muted);line-height:1.5}
+a{color:var(--accent);text-decoration:none}
+.cover-tag{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10pt;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:1mm 0 4mm}
+.cover-tag b{color:var(--text)}
+.cover-visual{display:grid;grid-template-columns:8fr 4fr;gap:5mm;align-items:center;margin:3mm 0;flex:1}
+.cover-visual .big{font-size:52pt;font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--text)}
+.cover-visual .big em{font-style:normal;color:var(--accent)}
+.cover-kpis{display:grid;gap:3mm;align-content:center}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:3.5mm;padding:3mm 4mm;font-size:9pt;color:var(--muted);line-height:1.45}
+.kpi b{display:block;font-size:13pt;color:var(--text);letter-spacing:-.01em;margin-bottom:1mm}
+.kpi b .a{color:var(--accent)}
+.p2-cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm;flex:1;align-content:center;margin-top:2mm}
+.p3-cols{display:grid;grid-template-columns:5fr 7fr;gap:8mm;flex:1;align-content:center;margin-top:2mm}
+.p4-cols{display:grid;grid-template-columns:7fr 5fr;gap:8mm;flex:1;align-content:center;margin-top:2mm}
+.flyer-nav{background:var(--surface);border:1px solid var(--border);border-radius:3mm;padding:3mm 4mm;margin-bottom:4mm;font-size:9pt;color:var(--muted)}
+.flyer-nav a{font-weight:700}
+@media print{.flyer-nav{display:none}}
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 · COVER -->
+<div class="page">
+  <div class="eyebrow">PhantastLab · In-browser demo</div>
+  <h1 style="font-size:38pt">Know your cells' confluency in seconds.</h1>
+  <div class="cover-tag">Free · <b>no hardware</b> · no install · no upload</div>
+  <div class="cover-visual">
+    <div><img class="shot" src="pdf-assets/overlay-0025.jpg" alt="Segmented cell field with green confluency overlay" /><div class="cap">Live segmentation · 94.0% of field covered</div></div>
+    <div class="cover-kpis">
+      <div class="big">94<em>%</em></div>
+      <div class="kpi"><b>Upload → Process</b>Any microscopy image, straight from disk. Nothing leaves the browser.</div>
+      <div class="kpi"><b><span class="a">Epsilon</span> decides</b>Same field reads 94.0% or 5.1% — threshold shown on page 4.</div>
+    </div>
+  </div>
+  <div class="footer">
+    <img src="pdf-assets/qr.png" alt="QR — demo and source" />
+    <div>Scan to open the demo + source<br />
+      <a href="https://github.com/rif42/phantast-py-stem-cell-confluency">github.com/rif42/phantast-py-stem-cell-confluency</a><br />
+      Made by Rifky Ariya Pratama</div>
+  </div>
+  <div class="pageno">1 / 4</div>
+</div>
+<!-- PAGE 2 · PROBLEM + PIPELINE -->
+<div class="page">
+  <div class="eyebrow">Why it matters</div>
+  <div class="p2-cols">
+    <div>
+      <h2><span class="n">01 —</span> Eyeballing is the default. And it drifts.</h2>
+      <p class="sub">Confluency is judged by eye at the microscope in most labs. One researcher's “70% confluent” is another's “80%” — enough to skew passaging timing and reproducibility (Thermo Fisher, 2024).</p>
+      <div class="grid3" style="margin:4mm 0">
+        <div class="card"><h3><span class="k">Today</span>Manual eyeballing</h3><p>Free and instant — but <b>subjective</b>.</p></div>
+        <div class="card"><h3><span class="k">Option A</span>Integrated systems</h3><p>IncuCyte, EVOS, Olympus — <b>pricey hardware + software</b>.</p></div>
+        <div class="card"><h3><span class="k">Option B</span>Open pipelines</h3><p>ImageJ, PHANTAST-FIJI — free, but <b>expert setup</b>.</p></div>
+      </div>
+      <p class="sub" style="border-left:3px solid var(--accent);padding-left:4mm">PhantastLab fills the gap: <b style="color:var(--text)">free, instant, no install</b> — any cell image in seconds.</p>
+    </div>
+    <div>
+      <h2><span class="n">02 —</span> From image to answer</h2>
+      <div class="grid3">
+        <div><img class="shot" src="pdf-assets/input.jpg" alt="Input" /><div class="cap">Upload</div><p class="small">Any field, straight from disk.</p></div>
+        <div><img class="shot" src="pdf-assets/clahe.jpg" alt="CLAHE output" /><div class="cap">Enhance</div><p class="small">CLAHE evens contrast.</p></div>
+        <div><img class="shot" src="pdf-assets/overlay-0025.jpg" alt="PHANTAST overlay" /><div class="cap">Process</div><p class="small">PHANTAST → overlay + 94.0%.</p></div>
+      </div>
+      <ol class="steps">
+        <li><b>Tune</b> the four knobs on page 3 — defaults suit the sample.</li>
+        <li><b>Press Process</b>, <b>read</b> one <code>%</code>. Try epsilon 0.025 vs 0.2 — page 4.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="pageno">2 / 4</div>
+</div>
+
+<!-- PAGE 3 · PARAMETERS -->
+<div class="page">
+  <div class="eyebrow">Tune it</div>
+  <h2><span class="n">03 —</span> Four knobs, each with a failure mode</h2>
+  <p class="sub">Defaults suit the sample. Processing is manual on purpose: nothing recomputes while you type — press Process when the settings look right.</p>
+  <table class="params" style="margin-top:4mm">
+    <tr><th>Parameter</th><th>Default</th><th>Raise →</th><th>Too far →</th></tr>
+    <tr><td>Clip limit</td><td><span class="d">2.0</span></td><td>Stronger local contrast</td><td>Noise amplified, halos</td></tr>
+    <tr><td>Tile size</td><td><span class="d">8</span></td><td>Wider local window</td><td>Uneven fields missed / washed out</td></tr>
+    <tr><td>Sigma</td><td><span class="d">1.5</span></td><td>Smoother contrast scale</td><td>Fine cells merged, faint cells lost</td></tr>
+    <tr><td>Epsilon</td><td><span class="d">0.025</span></td><td>Stricter cell/background cut</td><td>Real cells dropped (5.1% case)</td></tr>
+  </table>
+  <div class="pageno">3 / 4</div>
+</div>
+
+<!-- PAGE 4 · RESULTS + REFERENCES -->
+<div class="page">
+  <div class="eyebrow">Reading results</div>
+  <h2><span class="n">04 —</span> One knob moves the answer: epsilon</h2>
+  <div class="p4-cols">
+    <div>
+      <p class="sub">Same field, same pipeline — only the threshold changes. Green is data: the 30% overlay marks exactly the pixels counted.</p>
+      <div class="grid2" style="margin:4mm 0">
+        <div><img class="shot" src="pdf-assets/overlay-0025.jpg" alt="Epsilon 0.025 — 94.0%" /><div class="cap">Eps 0.025 → 94.0%</div></div>
+        <div><img class="shot" src="pdf-assets/overlay-020.jpg" alt="Epsilon 0.2 — 5.1%" /><div class="cap">Eps 0.2 → 5.1%</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:4mm">
+        <h3><span class="k">Trust cues</span>When to believe the number</h3>
+        <p>Even illumination, focused field; overlay hugs cell bodies; epsilon keeps faint-but-real cells green. Validate against your own ground truth.</p>
+      </div>
+      <h2><span class="n">05 —</span> References</h2>
+      <p class="small">PHANTAST — Jaccard et al. 2013, UCL. Paper: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4260842/">PMC4260842</a> · Code: <a href="https://github.com/nicjac/PHANTAST-FIJI/">FIJI</a> / <a href="https://github.com/nicjac/PHANTAST-MATLAB">MATLAB</a>. Background: Thermo Fisher (2024), Bitesize Bio (2022). Research demo — Made by Rifky Ariya Pratama.</p>
+    </div>
+  </div>
+  <div class="footer">
+    <img src="pdf-assets/qr.png" alt="QR — demo and source" />
+    <div>Live demo + source<br />
+      <a href="https://github.com/rif42/phantast-py-stem-cell-confluency">github.com/rif42/phantast-py-stem-cell-confluency</a></div>
+  </div>
+  <div class="pageno">4 / 4</div>
+</div>
+
+</body>
+</html>

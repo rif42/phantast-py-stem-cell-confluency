@@ -2,24 +2,26 @@
 
 ## Main idea
 
-Explain a fully in-browser stem-cell confluency demo: grayscale → CLAHE enhancement → PHANTAST segmentation → green overlay + confluency % readout, running live via OpenCV.js with zero uploads, zero backend.
+Di dunia biologi, sel dikembang-biakkan menggunakan di sebuah petri dish. Proses ini sangat bergantung dengan status sel yang ditentukan dengan metrik "confluency". Confluency adalah presentase sel yang menutupi permukaan petri dish.
 
-Reader takeaway: "I understand what confluency it measures, how the 4 parameters shape the result, and I can reproduce it by pressing Process."
+Permasalahan utamanya adalah proses penghitungan confluency kebanyakan masih dilakukan secara manual. Jika ingin sistem otomatis, maka anda harus membeli mikroskop dan berlangganan dengan software mikroskop tersebut. Aplikasi ini adalah sebuah alternatif yang akurat, murah, dan reliable.
+
+Cara kerja aplikasi ini adalah :
+- Gambar sel di upload ke aplikasi
+- User dapat mengatur parameter dari proses
+- Gambar akan di pre-process menggunakan algoritma CLAHE untuk meningkatkan signal-to-noise ratio
+- Gambar akan di process menggunakan algoritma PHANTAST untuk menentukan luas penampang sel
+- Luas penampang sel akan di kalkulasi, menghasilkan sebuah angka confluency
 
 ## Elevator pitch
 
 Options — pick one as PDF spine:
 
-- 1-liner: "PhantastLab measures stem-cell confluency live in your browser — no server, no upload, just open the page and press Process."
+- 1-liner: "PhantastLab measures cell confluency live in your browser in seconds. Forget expensive microscope and yearly software subscription"
 - 30s: "Confluency tells you how much of the dish cells cover. PhantastLab does it in-browser: CLAHE evens out uneven microscopy lighting, PHANTAST (Jaccard et al. 2013) separates cells from background, and you get a green overlay plus a single % number. Four sliders — clip, tile, sigma, epsilon — control the tradeoff. Nothing leaves your machine."
 
 ## Who is the PDF for?
-
-- Primary (pick one):
-  - [ ] Lab biologist / student — cares what confluency means, how to read the overlay, what to tweak.
-  - [ ] Technical reviewer — cares pipeline correctness, PHANTAST reference, OpenCV.js gate, parameters.
-  - [ ] General portfolio reader — cares what it is, live demo link, one screenshot, credit.
-- Proposal: write for biologist-first, one technical appendix page for reviewers.
+General portfolio reader — cares what it is, live demo link, one screenshot, credit.
 
 ## Proposed PDF structure (4–6 pages)
 
