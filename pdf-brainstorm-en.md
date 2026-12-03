@@ -24,16 +24,13 @@ PhantastLab measures cell confluency live in your browser in seconds — the acc
 
 ## Audience (locked)
 
-General portfolio reader — wants what it is, a live demo link, one screenshot, credit. No install steps, no deep methods.
+## Proposed PDF structure (5 pages, landscape)
 
-## Proposed PDF structure
-
-1. Cover — title, eyebrow "PhantastLab · In-browser demo", hero screenshot, pitch, "Made by Rifky Ariya Pratama".
-2. Problem / selling point — confluency defined, why it matters (passaging timing, reproducibility); manual eyeballing is the subjective default; automated options split expensive-integrated vs free-but-technical; PhantastLab fills the gap.
-4. Live demo walkthrough — open page → optionally upload your own image → wait for ready → tweak 4 params → press Process → read confluency card. Manual-Process design (no auto-recompute on typing).
-5. Parameters table — clip limit (2.0, contrast cap), tile size (8, local window), sigma (1.5, local-contrast scale), epsilon (0.025, cell/background threshold); each with raise/lower effect + failure mode.
-6. Reading results — green overlay meaning (30% alpha, data not decoration), trust cues, lighting/edge caveats, epsilon 0.025 vs 0.2 example.
-7. References + credit — PHANTAST paper PMC4260842, FIJI/MATLAB links, sample image note, "Made by Rifky Ariya Pratama."
+1. Cover — tagline headline, free/no-hardware strip, live segmentation visual + 94% KPI, QR + credit.
+2. Why it matters — eyeballing problem, three-way options, gap statement.
+3. How it works — Upload → Enhance → Process strip + 2-step flow.
+4. Tune it — four knobs table + epsilon 0.025→94.0% vs 0.2→5.1% contrast proof, one section number.
+5. References & credit — PHANTAST paper/code, background sources, disclaimer card, QR.
 
 ## Visuals to include
 
@@ -53,6 +50,6 @@ General portfolio reader — wants what it is, a live demo link, one screenshot,
 
 - Audience: portfolio reader (locked).
 - Distribution: demo link + QR in the PDF; no local-serve instructions (locked — portfolio readers don't self-host).
-- Length: 4 pages — cover, problem+pipeline, walkthrough+parameters, results+references (locked).
+- Length: 5 pages landscape — cover, problem, pipeline, tune (knobs+epsilon), references (locked).
 - Disclaimer: one light line — "Research demo; validate against your own ground truth before relying on numbers." (locked).
 - PDF source: hand-built HTML print CSS matching the near-black + emerald theme (locked).
