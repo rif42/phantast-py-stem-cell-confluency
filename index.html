@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PhantastLab — CLAHE + PHANTAST confluency demo</title>
+  <title>PhantastLab - Cell Confluency Detector</title>
   <style>
     :root {
       color-scheme: dark;
@@ -153,6 +153,92 @@
       text-transform: uppercase;
       letter-spacing: .08em;
       color: var(--muted)
+    }
+
+    .controls .param {
+      display: grid;
+      gap: .4rem;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted)
+    }
+
+    .param-top {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem
+    }
+
+    .param-top label {
+      display: inline
+    }
+
+    .param-help {
+      position: relative;
+      width: 16px;
+      height: 16px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      cursor: help;
+      padding: 0
+    }
+
+    .param-help:hover,
+    .param-help:focus-visible {
+      color: var(--accent);
+      border-color: var(--accent);
+      outline: none
+    }
+
+    .param-help::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 220px;
+      white-space: normal;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.5;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .5rem .65rem;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .12s ease;
+      z-index: 10
+    }
+
+    .param-help:hover::after,
+    .param-help:focus-visible::after {
+      opacity: 1;
+      visibility: visible
+    }
+
+    @media (max-width: 480px) {
+      .param-help::after {
+        left: 0;
+        transform: none
+      }
     }
 
     input[type=number] {
@@ -323,23 +409,34 @@
 </head>
 
 <body>
-  <div class="eyebrow">PhantastLab · In-browser demo</div>
-  <h1>PhantastLab — CLAHE + PHANTAST demo</h1>
-  <nav class="pages"><a href="./phantastlab-flyer.html">📄 Presentation flyer</a><a href="./opencv-demo.html">🔬 OpenCV
-      probe</a></nav>
-  <p class="lede">Live demo of the PhantastLab pipeline, fully in-browser via OpenCV.js: grayscale → CLAHE enhancement →
-    PHANTAST segmentation → 30% green overlay + confluency readout. Upload your own image or use the sample, then press
-    Process.</p>
-  <p id="status">Loading opencv.js…</p>
+  <div class="eyebrow">In-browser demo</div>
+  <h1>PhantastLab - Cell Confluency Detector</h1>
+  <!-- <nav class="pages"><a href="./phantastlab-flyer.html">📄 Presentation flyer</a><a href="./opencv-demo.html">🔬 OpenCV
+      probe</a></nav> -->
+  <p class="lede">Live demo of the PhantastLab pipeline, via OpenCV.js.</p>
+  <p class="lede">Upload your own image or use the sample, then press Process.</p>
+  <p id="status">Loading opencv.js… (this will take awhile)</p>
   <div id="cvLoader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
     aria-label="Loading OpenCV.js">
     <div id="cvLoaderBar"></div><span id="cvLoaderText">0%</span>
   </div>
   <div class="controls">
-    <label>Clip limit <input id="clip" type="number" min="0.1" max="10" step="0.1" value="2.0" disabled></label>
-    <label>Tile size <input id="tile" type="number" min="2" max="32" step="1" value="8" disabled></label>
-    <label>Sigma <input id="sigma" type="number" min="1" max="20" step="0.1" value="1.5" disabled></label>
-    <label>Epsilon <input id="epsilon" type="number" min="0.01" max="0.5" step="0.01" value="0.025" disabled></label>
+    <div class="param">
+      <span class="param-top"><label for="clip">Clip limit</label><button type="button" class="param-help" data-tip="CLAHE contrast cap (0.1–10, default 2.0). Higher boosts local contrast but amplifies noise; lower keeps the image flatter." aria-label="About clip limit">?</button></span>
+      <input id="clip" type="number" min="0.1" max="10" step="0.1" value="2.0" disabled>
+    </div>
+    <div class="param">
+      <span class="param-top"><label for="tile">Tile size</label><button type="button" class="param-help" data-tip="CLAHE tile size in px (2–32, default 8). Smaller tiles adapt to fine local detail but can amplify noise; larger tiles equalize more globally and smoothly." aria-label="About tile size">?</button></span>
+      <input id="tile" type="number" min="2" max="32" step="1" value="8" disabled>
+    </div>
+    <div class="param">
+      <span class="param-top"><label for="sigma">Sigma</label><button type="button" class="param-help" data-tip="Gaussian scale in px (1–20, default 1.5) for the local background mean/std. Larger smooths over bigger structures; smaller picks up fine detail but is noisier." aria-label="About sigma">?</button></span>
+      <input id="sigma" type="number" min="1" max="20" step="0.1" value="1.5" disabled>
+    </div>
+    <div class="param">
+      <span class="param-top"><label for="epsilon">Epsilon</label><button type="button" class="param-help" data-tip="Cell/background cutoff (0.01–0.5, default 0.025) on local contrast (std/mean). Higher keeps only high-contrast cells so the mask shrinks; lower includes faint regions so the mask grows." aria-label="About epsilon">?</button></span>
+      <input id="epsilon" type="number" min="0.01" max="0.5" step="0.01" value="0.025" disabled>
+    </div>
     <button id="upload" type="button">Upload image</button><input id="fileInput" type="file" accept="image/*" hidden>
     <button id="process" type="button" disabled>Process</button>
   </div>
@@ -356,18 +453,11 @@
     <figcaption>PHANTAST overlay</figcaption>
   </figure>
   <section>
-    <h2>Parameters</h2>
-    <ul>
-      <li><strong>Clip limit (2.0)</strong> — CLAHE contrast cap.</li>
-      <li><strong>Tile size (8)</strong> — CLAHE local window.</li>
-      <li><strong>Sigma (1.5)</strong> — local-contrast scale.</li>
-      <li><strong>Epsilon (0.025)</strong> — cell/background threshold.</li>
-    </ul>
     <h2>Reference</h2>
     <p class="lede">PHANTAST (Jaccard et al. 2013, UCL) — paper: <a
         href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4260842/">PMC4260842</a>; code: <a
         href="https://github.com/nicjac/PHANTAST-FIJI/">FIJI</a> / <a
-        href="https://github.com/nicjac/PHANTAST-MATLAB">MATLAB</a>. Full app in <code>src/</code>, <code>docs/</code>.
+        href="https://github.com/nicjac/PHANTAST-MATLAB">MATLAB</a>.
     </p>
     <p><small>Made by Rifky Ariya Pratama</small></p>
   </section>
